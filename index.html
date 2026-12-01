@@ -53,6 +53,8 @@
   .lienket { font-size: 13px; margin-top: 8px; }
   .lienket a { color: var(--chinh); font-weight: 600; text-decoration: none; }
   details.loi summary { cursor: pointer; }
+  .nut.chep { width: 100%; margin-top: 10px; background: var(--chinh-nhat); color: var(--chinh); border: 1px solid var(--chinh); }
+  .xem-khac { margin: 16px 0; padding: 12px; text-align: center; border: 1px dashed var(--vien); border-radius: 10px; background: #fff; color: var(--chinh); font-weight: 600; cursor: pointer; }
   .thongso { display: flex; gap: 14px; margin: 8px 0; font-size: 14px; flex-wrap: wrap; }
   .tag { display: inline-block; background: var(--chinh-nhat); color: var(--chinh); border-radius: 6px; padding: 2px 8px; font-size: 12px; margin: 2px 4px 2px 0; }
   .gia { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--vien); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -374,10 +376,12 @@ function veKetQua() {
     if (!soTrong) return;
     var tong = 0, du = true;
     tt.forEach(function (o, i) { var g = giaDem(h, o, khach, dem[i]); if (!g) du = false; tong += g; });
-    KET_QUA.push({ h: h, tt: tt, soTrong: soTrong, du: soTrong === dem.length, tong: du ? tong : 0 });
+    KET_QUA.push({ h: h, tt: tt, soTrong: soTrong, du: soTrong === dem.length, tong: du ? tong : 0, vua: vuaPhong(h, khach), idx: KET_QUA.length });
   });
-  var duDem = KET_QUA.filter(function (x) { return x.du; });
-  var hien = $('motPhan').checked ? KET_QUA : duDem;
+  var duDem = KET_QUA.filter(function (x) { return x.du && x.vua; });
+  var hienTat = $('motPhan').checked ? KET_QUA : KET_QUA.filter(function (x) { return x.du; });
+  var soKhac = hienTat.filter(function (x) { return !x.vua; }).length;
+  var hien = XEM_KHAC ? hienTat.slice() : hienTat.filter(function (x) { return x.vua; });
   var sx = $('sapXep').value;
   hien.sort(function (a, b) {
     if (a.du !== b.du) return a.du ? -1 : 1;
@@ -392,7 +396,10 @@ function veKetQua() {
     + (khongDuCho ? ' <small style="color:var(--phu);font-weight:400">· ' + khongDuCho + ' căn không đủ sức chứa</small>' : '')
     + (chuaLich ? ' <small style="color:var(--phu);font-weight:400">· ' + chuaLich + ' căn chưa có lịch</small>' : '');
 
-  if (!hien.length) { $('ketQua').innerHTML = '<div class="trong-rong">Không có căn nào trống trọn các đêm này.<br>Thử bật “Hiện cả căn trống một phần” hoặc bỏ bớt đặc điểm.</div>'; return; }
+  var nutKhac = soKhac ? '<div class="xem-khac" onclick="XEM_KHAC=!XEM_KHAC;veKetQua()">' + (XEM_KHAC
+      ? '▲ Ẩn ' + soKhac + ' căn không vừa số phòng'
+      : '▼ Còn ' + soKhac + ' căn trống khác (ít hoặc nhiều phòng hơn mức ' + moTaPhong(khach) + ') – bấm để xem') + '</div>' : '';
+  if (!hien.length) { $('ketQua').innerHTML = '<div class="trong-rong">Không có căn vừa số phòng nào trống trọn các đêm này.<br>Thử bật “Hiện cả căn trống một phần” hoặc bỏ bớt đặc điểm.</div>' + nutKhac; return; }
 
   var nhom = $('nhomTheo').value, groups = {}, thuTu = [];
   hien.forEach(function (x) {
@@ -408,7 +415,48 @@ function veKetQua() {
   $('ketQua').innerHTML = thuTu.map(function (g) {
     return (g ? '<div class="nhom-tieu-de">' + esc(g) + ' (' + groups[g].length + ')</div>' : '') +
       '<div class="ds">' + groups[g].map(theHome).join('') + '</div>';
-  }).join('');
+  }).join('') + nutKhac;
+}
+
+// ====== Lọc căn vừa với số khách: mỗi phòng ngủ ~2 khách, cho dư tối đa 1 phòng ======
+var XEM_KHAC = false;
+function phongCan(khach) { return Math.ceil(khach / 2); }
+function vuaPhong(h, khach) {
+  if (!h.soPhong) return true; // chưa ghi số phòng thì không loại
+  var can = phongCan(khach);
+  if (can >= 6) return h.soPhong >= 6;
+  return h.soPhong >= can && h.soPhong <= can + 1;
+}
+function moTaPhong(khach) { var can = phongCan(khach); return can >= 6 ? 'từ 6 phòng' : can + '–' + (can + 1) + ' phòng'; }
+
+// ====== Tin gửi khách cho từng căn ======
+function tienKhach(k) { return k ? (Math.round(k) * 1000).toLocaleString('vi-VN') + 'đ' : 'liên hệ'; }
+function moTaTuDong(h) {
+  var d = ['🏡 ' + h.ten];
+  var ph = [];
+  if (h.soPhong) ph.push(h.soPhong + ' phòng ngủ' + (h.phongDon || h.phongDoi ? ' (' + [h.phongDon ? h.phongDon + ' đơn' : '', h.phongDoi ? h.phongDoi + ' đôi' : ''].filter(Boolean).join(', ') + ')' : ''));
+  var wc = (h.wcRieng || 0) + (h.wcChung || 0); if (wc) ph.push(wc + ' WC');
+  if (ph.length) d.push('🛏 ' + ph.join(' – '));
+  if (h.sucChua) d.push('👥 ' + (h.sucChuaTC && h.sucChuaTC !== h.sucChua ? 'Tiêu chuẩn ' + h.sucChuaTC + ', tối đa ' + h.sucChua : 'Tối đa ' + h.sucChua) + ' khách');
+  if (h.tags && h.tags.length) d.push('✨ ' + h.tags.join(', '));
+  if (h.km != null) d.push('📍 Cách chợ Đà Lạt ' + h.km + ' km');
+  if (h.uuDiem) d.push('👍 ' + h.uuDiem);
+  return d.join('\n');
+}
+function tinCan(x) {
+  var h = x.h, dem = cacDem(), khach = +$('soKhach').value || 1;
+  var a = tuKhoa(dem[0]), b = tuKhoa($('ngayDi').value);
+  var t = (h.noiDung ? h.noiDung.trim() : moTaTuDong(h)) +
+    '\n\n📅 ' + ddmm(a) + ' → ' + ddmm(b) + '/' + b.getFullYear() + ' (' + dem.length + ' đêm, ' + khach + ' khách)' +
+    '\n💰 Giá: ' + (x.tong ? tienKhach(x.tong) + ' / ' + dem.length + ' đêm' : 'liên hệ');
+  if (h.anh && (!h.noiDung || h.noiDung.indexOf(h.anh) < 0)) t += '\n📷 Ảnh & video: ' + h.anh;
+  return t;
+}
+function saoChepCan(i) { var x = KET_QUA[i]; if (x) chepVaoMay(tinCan(x), 'Đã sao chép tin ' + x.h.ten + ' — dán gửi khách'); }
+function chepVaoMay(t, loiBao) {
+  var xong = function () { thongBao(loiBao); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(xong, function () { saoChepCu(t); xong(); });
+  else { saoChepCu(t); xong(); }
 }
 
 function theHome(x) {
@@ -441,13 +489,16 @@ function theHome(x) {
     '<div class="gia">' + (x.du
         ? '<small>Giá tham khảo ' + x.tt.length + ' đêm</small><b>' + (x.tong ? tien(x.tong) : 'Liên hệ') + '</b>'
         : '<small>Trống ' + x.soTrong + '/' + x.tt.length + ' đêm</small><span style="color:var(--giu);font-weight:600">Trống một phần</span>') +
-    '</div></div>';
+    '</div>' +
+    (x.vua ? '' : '<div class="ghichu" style="color:var(--giu)">⚠️ ' + h.soPhong + ' phòng – không vừa mức ' + moTaPhong(+$('soKhach').value || 1) + '</div>') +
+    (x.du ? '<button class="nut chep" onclick="saoChepCan(' + x.idx + ')">📋 Sao chép gửi khách' + (h.noiDung ? '' : ' (mẫu tự động)') + '</button>' : '') +
+    '</div>';
 }
 
 function saoChepTin() {
   var dem = cacDem(); if (!dem.length) return;
   var khach = +$('soKhach').value || 1;
-  var ds = KET_QUA.filter(function (x) { return x.du; });
+  var ds = KET_QUA.filter(function (x) { return x.du && (x.vua || XEM_KHAC); });
   var a = tuKhoa(dem[0]), b = tuKhoa($('ngayDi').value);
   var t = '🏡 MiChi còn trống ' + ddmm(a) + ' → ' + ddmm(b) + '/' + b.getFullYear() + ' (' + dem.length + ' đêm, ' + khach + ' khách):\n';
   if (!ds.length) t += 'Rất tiếc các ngày này đã kín lịch ạ.';
@@ -458,12 +509,10 @@ function saoChepTin() {
     if (h.km != null) ct.push('cách chợ ' + h.km + ' km');
     t += '\n• ' + h.ten + (ct.length ? ' – ' + ct.join(' – ') : '') +
       (h.tags && h.tags.length ? '\n   ✨ ' + h.tags.join(', ') : '') +
-      '\n   💰 ' + (x.tong ? tien(x.tong) + ' / ' + dem.length + ' đêm' : 'liên hệ') +
+      '\n   💰 ' + (x.tong ? tienKhach(x.tong) + ' / ' + dem.length + ' đêm' : 'liên hệ') +
       (h.anh ? '\n   📷 ' + h.anh : '');
   });
-  var xong = function () { thongBao('Đã sao chép — dán vào Zalo/Messenger'); };
-  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(xong, function () { saoChepCu(t); xong(); });
-  else { saoChepCu(t); xong(); }
+  chepVaoMay(t, 'Đã sao chép danh sách — dán vào Zalo/Messenger');
 }
 function saoChepCu(t) { var e = document.createElement('textarea'); e.value = t; document.body.appendChild(e); e.select(); try { document.execCommand('copy'); } catch (x) {} e.remove(); }
 
@@ -520,6 +569,7 @@ $('tags').addEventListener('click', function (e) {
     if (id === 'ngayDen' && $('ngayDi').value <= $('ngayDen').value) {
       var d = tuKhoa($('ngayDen').value); d.setDate(d.getDate() + 1); $('ngayDi').value = khoaNgay(d);
     }
+    if (id === 'soKhach' || id === 'ngayDen' || id === 'ngayDi') XEM_KHAC = false;
     veLai();
   });
 });
