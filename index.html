@@ -53,7 +53,9 @@
   .lienket { font-size: 13px; margin-top: 8px; }
   .lienket a { color: var(--chinh); font-weight: 600; text-decoration: none; }
   details.loi summary { cursor: pointer; }
-  .nut.chep { width: 100%; margin-top: 10px; background: var(--chinh-nhat); color: var(--chinh); border: 1px solid var(--chinh); }
+  .hang-nut { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .nut.hn { background: var(--chinh-nhat); color: var(--chinh); border: 1px solid var(--chinh); padding: 10px 6px; text-align: center; text-decoration: none; font-size: 14px; }
+  .nut.hn.san-sang { background: var(--chinh); color: #fff; }
   .xem-khac { margin: 16px 0; padding: 12px; text-align: center; border: 1px dashed var(--vien); border-radius: 10px; background: #fff; color: var(--chinh); font-weight: 600; cursor: pointer; }
   .thongso { display: flex; gap: 14px; margin: 8px 0; font-size: 14px; flex-wrap: wrap; }
   .tag { display: inline-block; background: var(--chinh-nhat); color: var(--chinh); border-radius: 6px; padding: 2px 8px; font-size: 12px; margin: 2px 4px 2px 0; }
@@ -130,6 +132,7 @@
         <div><label>Nhận phòng</label><input type="date" id="ngayDen"></div>
         <div><label>Trả phòng</label><input type="date" id="ngayDi"></div>
         <div><label>Số khách</label><input type="number" id="soKhach" min="1" value="10"></div>
+        <div><label>Ngân sách / đêm</label><input id="nganSach" type="text" inputmode="decimal" placeholder="vd: 2tr, 1500k"></div>
         <div><label>Sắp xếp</label>
           <select id="sapXep">
             <option value="vua">Vừa số khách nhất</option>
@@ -204,7 +207,7 @@ function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function
 function thongBao(t) { var e = $('toast'); e.textContent = t; e.classList.add('hien'); setTimeout(function () { e.classList.remove('hien'); }, 2200); }
 
 // ====== Nguồn dữ liệu: Google Apps Script ======
-var API = 'https://script.google.com/macros/s/AKfycbyw0W50lpWZHd80oIp758mbv1YlMlVQ8_Yhtd8z6Ua6uJphr9igXmuxohxMb9KQ5Ihuiw/exec';
+var API = 'https://script.google.com/macros/s/AKfycbwyJITAb0pFm0gvYhyBEDAr6bMTeBKV_R7UOWNdH41fRJh_xVoIKiGEmFCFmNHYTRpc/exec';
 var K_MA = 'michi_ma', K_DL = 'michi_dulieu';
 function doc(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function ghi(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
@@ -376,15 +379,24 @@ function veKetQua() {
     if (!soTrong) return;
     var tong = 0, du = true;
     tt.forEach(function (o, i) { var g = giaDem(h, o, khach, dem[i]); if (!g) du = false; tong += g; });
-    KET_QUA.push({ h: h, tt: tt, soTrong: soTrong, du: soTrong === dem.length, tong: du ? tong : 0, vua: vuaPhong(h, khach), idx: KET_QUA.length });
+    var x = { h: h, tt: tt, soTrong: soTrong, du: soTrong === dem.length, tong: du ? tong : 0, vua: vuaPhong(h, khach), idx: KET_QUA.length };
+    x.giaDemTB = x.tong ? Math.round(x.tong / dem.length) : 0;
+    x.vuot = NS && x.giaDemTB ? x.giaDemTB - NS : 0;
+    KET_QUA.push(x);
   });
-  var duDem = KET_QUA.filter(function (x) { return x.du && x.vua; });
-  var hienTat = $('motPhan').checked ? KET_QUA : KET_QUA.filter(function (x) { return x.du; });
+  // Ngân sách / đêm: chỉ nhận căn không vượt quá 10%
+  var NS = docNganSach($('nganSach').value), quaNS = 0;
+  NS_HIEN = NS;
+  KET_QUA.forEach(function (x) { x.vuot = NS && x.giaDemTB ? x.giaDemTB - NS : 0; x.trongNS = !NS || !x.giaDemTB || x.giaDemTB <= NS * 1.1; if (x.du && !x.trongNS) quaNS++; });
+  var hopLe = KET_QUA.filter(function (x) { return x.trongNS; });
+  var duDem = hopLe.filter(function (x) { return x.du && x.vua; });
+  var hienTat = $('motPhan').checked ? hopLe : hopLe.filter(function (x) { return x.du; });
   var soKhac = hienTat.filter(function (x) { return !x.vua; }).length;
   var hien = XEM_KHAC ? hienTat.slice() : hienTat.filter(function (x) { return x.vua; });
   var sx = $('sapXep').value;
   hien.sort(function (a, b) {
     if (a.du !== b.du) return a.du ? -1 : 1;
+    if (NS && sx === 'vua') return (a.giaDemTB ? Math.abs(a.giaDemTB - NS) : 1e12) - (b.giaDemTB ? Math.abs(b.giaDemTB - NS) : 1e12);
     if (sx === 'gia') return (a.tong || 1e12) - (b.tong || 1e12);
     if (sx === 'ten') return a.h.ten.localeCompare(b.h.ten, 'vi');
     if (sx === 'km') return (a.h.km == null ? 99 : a.h.km) - (b.h.km == null ? 99 : b.h.km);
@@ -394,7 +406,8 @@ function veKetQua() {
   var a = tuKhoa(dem[0]), b = tuKhoa($('ngayDi').value);
   $('tomTat').innerHTML = '<b style="color:var(--trong)">' + duDem.length + '</b> / ' + ds.length + ' căn trống trọn ' + dem.length + ' đêm (' + ddmm(a) + ' → ' + ddmm(b) + ', ' + khach + ' khách)'
     + (khongDuCho ? ' <small style="color:var(--phu);font-weight:400">· ' + khongDuCho + ' căn không đủ sức chứa</small>' : '')
-    + (chuaLich ? ' <small style="color:var(--phu);font-weight:400">· ' + chuaLich + ' căn chưa có lịch</small>' : '');
+    + (chuaLich ? ' <small style="color:var(--phu);font-weight:400">· ' + chuaLich + ' căn chưa có lịch</small>' : '')
+    + (quaNS ? ' <small style="color:var(--phu);font-weight:400">· ' + quaNS + ' căn vượt ngân sách ' + tien(NS) + '/đêm</small>' : '');
 
   var nutKhac = soKhac ? '<div class="xem-khac" onclick="XEM_KHAC=!XEM_KHAC;veKetQua()">' + (XEM_KHAC
       ? '▲ Ẩn ' + soKhac + ' căn không vừa số phòng'
@@ -452,7 +465,84 @@ function tinCan(x) {
   if (h.anh && (!h.noiDung || h.noiDung.indexOf(h.anh) < 0)) t += '\n📷 Ảnh & video: ' + h.anh;
   return t;
 }
-function saoChepCan(i) { var x = KET_QUA[i]; if (x) chepVaoMay(tinCan(x), 'Đã sao chép tin ' + x.h.ten + ' — dán gửi khách'); }
+function saoChepCan(i) { var x = KET_QUA[i]; if (x) chepVaoMay(tinCan(x), 'Đã chép thông tin ' + x.h.ten + ' — dán gửi khách'); }
+
+// ====== Ngân sách / đêm: "2tr", "2.5 triệu", "1500k", "1.500.000", "1500" → nghìn đồng ======
+var NS_HIEN = 0;
+function docNganSach(s) {
+  s = String(s || '').toLowerCase().replace(/\s/g, '').replace(',', '.');
+  if (!s) return 0;
+  var m = s.match(/^([\d.]+)(tr|triệu|trieu|m)?(k|nghìn|nghin)?/);
+  if (!m) return 0;
+  var so = m[1];
+  if (m[2]) return Math.round(parseFloat(so) * 1000);              // 2tr → 2000k
+  so = parseFloat(so.split('.').length > 2 || /\.\d{3}$/.test(so) ? so.replace(/\./g, '') : so);
+  if (isNaN(so)) return 0;
+  if (m[3]) return Math.round(so);                                  // 1500k
+  if (so >= 20000) return Math.round(so / 1000);                    // 1500000 → 1500k
+  if (so < 50) return Math.round(so * 1000);                        // 2 → 2 triệu
+  return Math.round(so);                                            // 1500 → 1500k
+}
+
+// ====== Liên hệ host ======
+function soDT(s) {
+  var m = String(s || '').match(/(\+?84|0)[\d\s.\-]{8,13}/);
+  if (!m) return '';
+  var d = m[0].replace(/[^\d+]/g, '').replace(/^\+?84/, '0');
+  return d.length >= 9 && d.length <= 11 ? d : '';
+}
+
+function hangNut(x) {
+  var h = x.h, dt = soDT(h.lienHe), zl = soDT(h.zalo) || dt, n = [];
+  n.push('<button class="nut hn" onclick="saoChepCan(' + x.idx + ')">📝 Thông tin</button>');
+  if (h.anh) n.push('<button class="nut hn" id="nutAnh' + x.idx + '" onclick="guiAnh(' + x.idx + ')">📤 Gửi ảnh</button>');
+  if (dt) n.push('<a class="nut hn" href="tel:' + dt + '">📞 Gọi host</a>');
+  if (zl) n.push('<a class="nut hn" href="https://zalo.me/' + zl + '" target="_blank" rel="noopener">💬 Zalo host</a>');
+  return '<div class="hang-nut">' + n.join('') + '</div>';
+}
+
+// ====== Gửi ảnh qua Zalo: bấm lần 1 tải ảnh, bấm lần 2 mở bảng chia sẻ của điện thoại ======
+var ANH = {};
+function guiAnh(i) {
+  var x = KET_QUA[i]; if (!x) return;
+  var nut = $('nutAnh' + i), khoa = x.h.anh;
+  if (ANH[khoa] && ANH[khoa].files) return chiaSeAnh(x, ANH[khoa].files);
+  if (ANH[khoa] && ANH[khoa].dangTai) return;
+  // chép sẵn chữ ngay lúc bấm (điện thoại chỉ cho chép khi người dùng vừa bấm)
+  chepVaoMay(tinCan(x), 'Đã chép thông tin — đang tải ảnh…');
+  ANH[khoa] = { dangTai: true };
+  nut.textContent = '⏳ Đang tải ảnh…';
+  var ma = doc(K_MA) || '';
+  fetch(API + '?api=1&key=' + encodeURIComponent(ma) + '&anh=' + encodeURIComponent(khoa))
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (!d.anh || !d.anh.length) throw new Error(d.loi || d.loiHeThong || 'Thư mục chưa có ảnh');
+      var files = d.anh.map(function (a) {
+        var bin = atob(a.b64), arr = new Uint8Array(bin.length);
+        for (var k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+        return new File([arr], a.ten, { type: a.mime });
+      });
+      ANH[khoa] = { files: files };
+      nut.textContent = '📤 Bấm để gửi ' + files.length + ' ảnh';
+      nut.classList.add('san-sang');
+      thongBao('Ảnh đã sẵn sàng — bấm nút để chọn Zalo');
+    })
+    .catch(function (e) {
+      delete ANH[khoa];
+      nut.textContent = '📤 Gửi ảnh';
+      thongBao('Không tải được ảnh: ' + (e.message || e));
+    });
+}
+function chiaSeAnh(x, files) {
+  if (navigator.canShare && navigator.canShare({ files: files })) {
+    navigator.share({ files: files, title: x.h.ten })
+      .then(function () { thongBao('Gửi ảnh xong — dán thông tin (đã chép sẵn) vào Zalo'); })
+      .catch(function () {});
+  } else {
+    thongBao('Máy này không gửi ảnh trực tiếp được — mở thư mục ảnh');
+    window.open(x.h.anh, '_blank');
+  }
+}
 function chepVaoMay(t, loiBao) {
   var xong = function () { thongBao(loiBao); };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(xong, function () { saoChepCu(t); xong(); });
@@ -491,7 +581,9 @@ function theHome(x) {
         : '<small>Trống ' + x.soTrong + '/' + x.tt.length + ' đêm</small><span style="color:var(--giu);font-weight:600">Trống một phần</span>') +
     '</div>' +
     (x.vua ? '' : '<div class="ghichu" style="color:var(--giu)">⚠️ ' + h.soPhong + ' phòng – không vừa mức ' + moTaPhong(+$('soKhach').value || 1) + '</div>') +
-    (x.du ? '<button class="nut chep" onclick="saoChepCan(' + x.idx + ')">📋 Sao chép gửi khách' + (h.noiDung ? '' : ' (mẫu tự động)') + '</button>' : '') +
+    (x.du && x.giaDemTB ? '<div class="ghichu">≈ ' + tien(x.giaDemTB) + '/đêm' +
+      (NS_HIEN && x.vuot > 0 ? ' · <b style="color:var(--giu)">vượt ngân sách ' + tien(x.vuot) + '</b>' : '') + '</div>' : '') +
+    hangNut(x) +
     '</div>';
 }
 
@@ -564,8 +656,8 @@ $('tags').addEventListener('click', function (e) {
   c.classList.toggle('on', TAGS_CHON[c.dataset.tag]);
   veLai();
 });
-['ngayDen', 'ngayDi', 'soKhach', 'sapXep', 'khuVuc', 'soPhong', 'host', 'nhomTheo', 'motPhan'].forEach(function (id) {
-  $(id).addEventListener(id === 'soKhach' ? 'input' : 'change', function () {
+['ngayDen', 'ngayDi', 'soKhach', 'nganSach', 'sapXep', 'khuVuc', 'soPhong', 'host', 'nhomTheo', 'motPhan'].forEach(function (id) {
+  $(id).addEventListener(id === 'soKhach' || id === 'nganSach' ? 'input' : 'change', function () {
     if (id === 'ngayDen' && $('ngayDi').value <= $('ngayDen').value) {
       var d = tuKhoa($('ngayDen').value); d.setDate(d.getDate() + 1); $('ngayDi').value = khoaNgay(d);
     }
