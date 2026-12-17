@@ -95,7 +95,7 @@ table.bang{width:100%;border-collapse:collapse;background:#fff}
 .hop-dau{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--vien)}
 .hop-dau b{font-size:16px;flex:1}
 .hop-than{padding:16px 18px}
-.hop-cuoi{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--vien);flex-wrap:wrap;align-items:center}
+.hop-cuoi{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--vien);flex-wrap:wrap;align-items:center;position:sticky;bottom:0;background:#fff;border-radius:0 0 16px 16px;box-shadow:0 -6px 16px rgba(0,0,0,.06);z-index:2}
 .x{border:0;background:none;font-size:22px;cursor:pointer;color:var(--mo);line-height:1}
 .hai{display:grid;grid-template-columns:1fr 400px;gap:20px}
 .hai>div{min-width:0;display:flex;flex-direction:column;gap:10px}
@@ -197,7 +197,7 @@ code{background:#f2f4f2;border-radius:5px;padding:1px 6px;font-size:12.5px}
 // ====================== DỮ LIỆU & TIỆN ÍCH ======================
 const TT = {
   'nhap':    { ten: 'Nháp',        mau: '#8a948e' },
-  'duyet':   { ten: 'Đã duyệt',    mau: '#d9822b' },
+  'duyet':   { ten: 'Duyệt, chưa hẹn', mau: '#d9822b' },
   'hen':     { ten: 'Đã hẹn giờ',  mau: '#2f6fdb' },
   'da-dang': { ten: 'Đã đăng',     mau: '#2e8b57' },
   'loi':     { ten: 'Lỗi',         mau: '#c0392b' }
@@ -419,6 +419,13 @@ function veLai() {
   if (trang === 'lich') ganLich();
 }
 function moTrang(t) { trang = t; veLai(); window.scrollTo(0, 0); }
+// Nhắc bài đã duyệt mà chưa bấm Hẹn đăng (Facebook chưa nhận bài)
+function canhBaoChuaHen() {
+  const ds = baiViet.filter(b => b.trangThai === 'duyet').sort((a, b) => thoiDiem(a) - thoiDiem(b));
+  if (!ds.length) return '';
+  const qua = ds.filter(b => thoiDiem(b) < new Date()).length;
+  return `<div class="baoloi" style="margin-bottom:12px;cursor:pointer" onclick="moSoan('${ds[0].id}')">⚠ <b>${ds.length} bài đã duyệt nhưng CHƯA hẹn lên Facebook</b>${qua ? ` (${qua} bài đã quá giờ – đổi ngày giờ trước)` : ''}. Mở bài → bấm <b>🚀 Hẹn đăng</b>. <u>Mở bài gần nhất</u></div>`;
+}
 function badge(tt) { const x = TT[tt] || TT.nhap; return `<span class="badge" style="background:${x.mau}">${x.ten}</span>`; }
 function dongDau(b) { return (b.noiDung || '').split('\n').find(l => l.trim()) || '(chưa có nội dung)'; }
 
@@ -436,7 +443,7 @@ function veLichDT() {
     <button class="nut chinh" onclick="moSoan()">＋ Bài mới</button></div>
   <div class="tk"><div class="o"><b style="color:${TT.nhap.mau}">${choDuyet}</b><span class="mo nho">nháp chờ duyệt</span></div>
     <div class="o"><b style="color:${TT.hen.mau}">${baiViet.filter(b => b.trangThai === 'hen').length}</b><span class="mo nho">đã hẹn giờ</span></div>
-    <div class="o" style="${trongTuan ? 'background:#fff4e5' : ''}"><b>${trongTuan}</b><span class="mo nho">ngày trống bài</span></div></div>`;
+    <div class="o" style="${trongTuan ? 'background:#fff4e5' : ''}"><b>${trongTuan}</b><span class="mo nho">ngày trống bài</span></div></div>${canhBaoChuaHen()}`;
   const hn = iso(homNay());
   let thangTruoc = -1;
   for (let i = -2; i <= 30; i++) {
@@ -469,7 +476,7 @@ function veLich() {
   <div class="tk">
     ${['nhap', 'duyet', 'hen', 'da-dang'].map(t => `<div class="o"><b style="color:${TT[t].mau}">${dem(t)}</b><span class="mo nho">${TT[t].ten} (tháng này)</span></div>`).join('')}
     <div class="o" style="${trongTuan ? 'background:#fff4e5' : ''}"><b>${trongTuan}</b><span class="mo nho">ngày trống bài (7 ngày tới)</span></div>
-  </div>
+  </div>${canhBaoChuaHen()}
   <div class="lich">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((t, i) => `<div class="th ${i > 4 ? 'cuoituan' : ''}">${t}</div>`).join('')}`;
   for (let i = 0; i < 42; i++) {
     const d = congNgay(bd, i), k = iso(d);
@@ -658,7 +665,7 @@ function veSoan() {
     ${b.link ? `<a class="nut" href="${h(b.link)}" target="_blank">Xem trên Facebook ↗</a>` : ''}
     ${b.trangThai === 'hen' ? `<button class="nut do" onclick="huyHen()">⏹ Hủy hẹn trên Facebook</button>` : ''}
     ${kh ? '' : `<button class="nut" onclick="luu('nhap')">💾 Lưu nháp</button>
-      <button class="nut" style="border-color:var(--cam);color:var(--cam)" onclick="luu('duyet')">✔ Duyệt</button>
+      <button class="nut" style="border-color:var(--cam);color:var(--cam)" onclick="luu('duyet')">✔ Duyệt (chưa đăng)</button>
       <button class="nut xd" id="nutDang" onclick="dang()">${nhanDang}</button>`}
   </div></div>`);
   veXemTruoc(); demChu();
@@ -731,7 +738,7 @@ async function luu(tt) {
   try {
     await luuBaiMay(b);
     dangSuaBan = false; dongHop(true); veLai();
-    toast(tt === 'duyet' ? 'Đã duyệt bài ✔' : 'Đã lưu nháp', 'tot');
+    toast(tt === 'duyet' ? 'Đã duyệt ✔ – bài CHƯA lên Facebook. Muốn đăng: mở bài, bấm 🚀 Hẹn đăng' : 'Đã lưu nháp', 'tot');
   } catch (e) { toast(e.message, 'loi'); document.querySelectorAll('.hop-cuoi .nut').forEach(x => x.disabled = false); }
 }
 async function dang() {
