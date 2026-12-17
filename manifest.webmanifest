@@ -1,13 +1,13 @@
 {
-  "name": "Trạm Fanpage MiChi",
-  "short_name": "Trạm Fanpage",
-  "description": "Lên lịch, viết và đăng bài fanpage MiChi in Đà Lạt",
+  "name": "MiChi in Đà Lạt",
+  "short_name": "MiChi in Đà Lạt",
+  "description": "Tìm nhanh căn còn trống theo ngày, số khách, tiện ích – MiChi in Đà Lạt",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f5f6f3",
+  "background_color": "#f5f3ee",
   "theme_color": "#1f4e3d",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
