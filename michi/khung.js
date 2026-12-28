@@ -1,8 +1,8 @@
 // Khung app chung: trang chủ, chờ duyệt, giao việc, các phòng. Phần fanpage nằm ở fanpage.js.
 const NGUOI = [
   { ten: 'Mai', vai: 'Trợ lý', hinh: 'mai', lam: 'Báo cáo mỗi ngày, cảnh báo' },
-  { ten: 'Khoa', vai: 'Marketing', hinh: 'khoa', lam: 'Fanpage, bài viết, thống kê', mo: true },
-  { ten: 'Linh', vai: 'Sale', hinh: 'linh', lam: 'Căn trống, booking, xác nhận' },
+  { ten: 'Khoa', vai: 'Marketing', hinh: 'khoa', lam: 'Fanpage, bài viết, thống kê', mo: true, giao: true },
+  { ten: 'Linh', vai: 'Sale', hinh: 'linh', lam: 'Báo căn cần bán', mo: true },
   { ten: 'Minh', vai: 'Tài chính', hinh: 'minh', lam: 'Thu chi, tiền cọc, lời lỗ' },
   { ten: 'Thảo', vai: 'CSKH', hinh: 'thao', lam: 'Nhận nhà, báo dọn, sự cố' }];
 const TAB = [['lich', 'Lịch đăng'], ['bai', 'Bài viết'], ['sale', 'Căn trống'], ['kho', 'Kho căn'], ['caidat', 'Cài đặt']];
@@ -47,7 +47,7 @@ const MAN = {
       <div class="doi">${NGUOI.map((p, i) => `<button onclick="moPhong(${i})"><span class="h" style="background-image:url(hinh/${p.hinh}.webp)"></span><b>${p.ten}</b>${p.vai}</button>`).join('')}</div></div>
       <div class="than"><button class="viecchinh" onclick="moMan('duyet')"><span class="s">${n.gan.length}</span><span><b>${n.gan.length ? 'bài chờ duyệt trong 7 ngày tới' : 'Không còn bài chờ duyệt'}</b>${n.gan.length ? 'Bấm để đọc và duyệt' : '7 ngày tới đã xong'}</span></button>
       <div class="haicot"><div><h3>Hôm nay lên fanpage</h3>${nay.map(b => `<button class="mucdong" onclick="docBai('${h(b.id)}')"><span class="gio">${h(b.gio)}</span><span class="g"><b>${h(dongTen(b))}</b></span>${theBai(b)}</button>`).join('') || '<p class="mo">Hôm nay chưa có bài nào.</p>'}</div>
-      <div><h3>Cần để ý</h3>${y.join('') || '<p class="mo">Mọi thứ ổn, không có gì cần nhắc.</p>'}</div></div></div>`;
+      <div><h3>Cần để ý</h3>${nhacCanBan() + y.join('') || '<p class="mo">Mọi thứ ổn, không có gì cần nhắc.</p>'}</div></div></div>`;
   },
   duyet() {
     const n = nhomDuyet(), khoi = (t, ds, p) => ds.length ? `<h3>${t}</h3>${p ? `<p class="mo nho">${p}</p>` : ''}${ds.map(mucBai).join('')}` : '';
@@ -75,21 +75,22 @@ const MAN = {
   giao() {
     return `<div class="than dau1 doc"><h2>Giao việc</h2><p class="mo">Chọn người, nói việc cần làm.</p>
       <div class="nguoi">${NGUOI.map((p, i) => `<button aria-pressed="${phongAi === i}" onclick="phongAi=${i};veLai()">${av(i)}${p.ten}</button>`).join('')}</div>
-      ${NGUOI[phongAi].mo ? `<textarea id="viecmoi" aria-label="Việc cần làm" placeholder="Ví dụ: viết 3 bài về Cottage cho nhóm gia đình" oninput="nhapViec=this.value">${h(nhapViec)}</textarea>
+      ${NGUOI[phongAi].giao ? `<textarea id="viecmoi" aria-label="Việc cần làm" placeholder="Ví dụ: viết 3 bài về Cottage cho nhóm gia đình" oninput="nhapViec=this.value">${h(nhapViec)}</textarea>
       <div class="hang" style="gap:8px;margin-top:10px">${GOI_Y.map(g => `<button class="chipto" onclick="nhapViec=this.textContent;veLai()">${g}</button>`).join('')}</div>
       <button class="chinhto c" style="margin-top:16px" onclick="giaoViec()">Chép việc cho ${NGUOI[phongAi].ten}</button>
-      <p class="mo nho" style="margin-top:10px">Bấm xong, dán vào Claude trên laptop rồi gửi. Khoa viết xong thì bài tự hiện ở mục Chờ duyệt.</p>` : `<p class="luuy">${NGUOI[phongAi].ten} chưa nhận việc được. Phòng ${NGUOI[phongAi].vai} chưa mở.</p>`}
+      <p class="mo nho" style="margin-top:10px">Bấm xong, dán vào Claude trên laptop rồi gửi. Khoa viết xong thì bài tự hiện ở mục Chờ duyệt.</p>` : `<p class="luuy">${NGUOI[phongAi].ten} chưa nhận việc qua đây được. ${NGUOI[phongAi].mo ? 'Vào Các phòng để xem phòng này.' : `Phòng ${NGUOI[phongAi].vai} chưa mở.`}</p>`}
       ${viec.length ? `<h3>Đã chép gần đây</h3>${viec.map((v, i) => `<div class="mucdong">${av(1)}<span class="g"><b>${h(v.t)}</b><small>${h(v.luc)}</small></span><button class="chipto" onclick="chepLai(${i})">Chép lại</button><button class="chipto" aria-label="Bỏ khỏi danh sách" onclick="viec.splice(${i},1);luuViec();veLai()">Bỏ</button></div>`).join('')}` : ''}</div>`;
   },
   cac: () => `<div class="than dau1 doc"><h2>Các phòng</h2><p class="mo">Làm xong phòng nào mở phòng đó.</p><div class="dsphong" style="margin-top:12px">${NGUOI.map((p, i) => `<button class="mucdong" onclick="moPhong(${i})">${av(i)}<span class="g"><b>${p.ten}, ${p.vai}</b><small>${p.lam}</small></span><span class="badge ${p.mo ? 'da-dang' : ''}">${p.mo ? 'Đang mở' : 'Chưa mở'}</span></button>`).join('')}</div></div>`,
   chua: () => { const p = NGUOI[phongAi]; return `<button class="lui" onclick="moMan('cac')">‹ Các phòng</button><div class="than doc" style="text-align:center"><div style="height:250px;background:center/contain no-repeat url(hinh/${p.hinh}.webp)"></div><h2 style="margin-top:10px">${p.ten}, ${p.vai}</h2><p class="mo">${p.lam}</p><p class="luuy">Phòng này chưa mở. Làm xong Marketing rồi tới lượt phòng kế tiếp.</p></div>`; },
+  linh: () => veLinh(),
   phong() {
     const f = { lich: veLich, bai: veDanhSach, kho: veKho, sale: veSale, caidat: veCaiDat }[trang];
     return `<div class="phong">${av(1)}<div><h2>Khoa</h2><p>${daKetNoi() ? 'Fanpage ' + h(caiDat.pageName || caiDat.pageId) : 'Marketing, chưa kết nối fanpage'}</p></div></div>
       <div class="tab">${TAB.map(t => `<button aria-pressed="${trang === t[0]}" onclick="moTab('${t[0]}')">${t[1]}</button>`).join('')}</div><div class="than phongkhoa">${f()}</div>`;
   }
 };
-const THUOC = { nha: 'nha', duyet: 'duyet', bai: 'duyet', giao: 'giao', cac: 'cac', chua: 'cac', phong: 'cac' };
+const THUOC = { nha: 'nha', duyet: 'duyet', bai: 'duyet', giao: 'giao', cac: 'cac', chua: 'cac', linh: 'cac', phong: 'cac' };
 function veLai() {
   const cuon = document.querySelector('.tab')?.scrollLeft || 0;
   $('#noiDung').innerHTML = MAN[man]();
@@ -103,7 +104,7 @@ function veLaiNen() { const e = document.activeElement; if (e && e.closest('#noi
 function moMan(m) { man = m; veLai(); scrollTo(0, 0); }
 function moTab(t) { trang = t; man = 'phong'; veLai(); scrollTo(0, 0); document.querySelector('.tab [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 function moTrang(t) { moTab(t); }
-function moPhong(i) { phongAi = i; if (NGUOI[i].mo) moTab('lich'); else moMan('chua'); }
+function moPhong(i) { phongAi = i; if (i === 2) moLinh(); else if (NGUOI[i].mo) moTab('lich'); else moMan('chua'); }
 function docBai(id) { baiDoc = id; moMan('bai'); }
 function ngayGioChon(b) { return { ...b, ngay: $('#dNgay')?.value || b.ngay, gio: $('#dGio')?.value || b.gio }; }
 async function duyetNhanh(id, tt = 'duyet') {

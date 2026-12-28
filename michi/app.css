@@ -162,3 +162,14 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
  #toasts{bottom:20px}
 }
 @media(prefers-reduced-motion:no-preference){.toast{animation:len .2s ease-out}@keyframes len{from{transform:translateY(12px);opacity:0}}}
+/* Phòng Linh: căn cần bán */
+.kyban{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kyban button{border:1.5px solid var(--vien);border-radius:16px;padding:8px 4px;text-align:center;font-size:15px;min-height:72px}
+.kyban b{display:block;font:800 28px/1.1 "Baloo 2",sans-serif}
+.kyban button[aria-pressed=true]{background:var(--chonNen);border-color:var(--chon);color:var(--chon);font-weight:600}
+.canban{padding:14px 0;border-top:1px solid var(--vien)}h3+.canban,h3+p+.canban{border-top:0}
+.canban .dongten{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.canban .dongten>b{font:700 19px/1.2 "Baloo 2",sans-serif}.canban .badge{margin-left:auto}
+.dems{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dems li{background:var(--nen);color:var(--mo);border-radius:10px;padding:5px 1px;text-align:center;line-height:1.25}
+.dems small,.dems b,.dems span{display:block;font-size:13px}.dems span{font-size:12px}.dems b{font-weight:600}
+.dems .trong{background:var(--vangNen);color:var(--vang);box-shadow:inset 0 0 0 1.5px var(--vang)}.dems .trong span{font-weight:600}

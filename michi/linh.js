@@ -1,0 +1,56 @@
+// Phòng Sale (Linh). Mục 1: báo căn cần bán trong 1, 3, 7 ngày tới. Chỉ đọc lịch trong kho căn, không ghi vào đâu.
+const MA_PHONG_HOUSE = 'MC 10';
+const KY_BAN = [[1, 'Tối nay'], [3, '3 ngày'], [7, '7 ngày']];
+const TEN_DEM = { trong: 'Trống', dat: 'Đã đặt', giu: 'Giữ', chua: 'Chưa rõ' };
+let kyBan = 3;
+
+// Tính từ đêm nay: 1 = đêm nay, 3 = đêm nay và 2 đêm sau, 7 = đêm nay và 6 đêm sau
+const demToi = n => Array.from({ length: n }, (_, i) => iso(congNgay(homNay(), i)));
+const ttDem = (c, k) => { const x = c.coLich && c.ngay && c.ngay[k]; return x && TEN_DEM[x.s] ? x.s : 'chua'; };
+const demTrong = (c, n) => demToi(n).filter(k => ttDem(c, k) === 'trong');
+const laNhaMiChi = c => CAN_NHA.includes(c.ma);
+function canCanBan(n) {
+  return kho.cans.map(c => ({ c, dem: demTrong(c, n) })).filter(x => x.dem.length)
+    .sort((a, b) => b.dem.length - a.dem.length || (a.dem[0] < b.dem[0] ? -1 : a.dem[0] > b.dem[0] ? 1 : 0) || a.c.ten.localeCompare(b.c.ten, 'vi'));
+}
+const lichCu = () => !kho.capNhat || Date.now() - new Date(kho.capNhat) > 3 * 3600e3;
+
+function giaCanBan(c, dem) {
+  const g = dem.map(k => giaDem(c, k)).filter(Boolean); if (!g.length) return '';
+  const a = Math.min(...g), b = Math.max(...g);
+  return `${laNhaMiChi(c) ? 'Giá lịch' : 'Giá thu về, chỉ xem nội bộ'}: ${tien(a)}${b > a ? ' đến ' + tien(b) : ''}`;
+}
+function theCanBan(c) {
+  const dem = demTrong(c, kyBan), chuaRo = demToi(kyBan).filter(k => ttDem(c, k) === 'chua').length, gia = giaCanBan(c, dem);
+  const nhan = dem.length ? (kyBan === 1 ? 'Còn trống' : `Trống ${dem.length} đêm`) : chuaRo ? 'Chưa rõ lịch' : 'Không còn trống';
+  return `<div class="canban"><div class="dongten"><b>${h(c.ten)}</b><span class="ma">${h(c.ma)}</span><span class="badge ${dem.length ? 'duyet' : chuaRo ? '' : 'da-dang'}">${nhan}</span></div>
+    ${sucChuaChu(c) ? `<p class="mo nho">${h(sucChuaChu(c))}</p>` : ''}
+    <ul class="dems">${demToi(kyBan).map(k => { const s = ttDem(c, k), d = tuIso(k); return `<li class="${s}"><small>${THU[d.getDay()]}</small><b>${dm(d)}</b><span>${TEN_DEM[s]}</span></li>`; }).join('')}</ul>
+    ${gia ? `<p class="mo nho">${gia}</p>` : ''}</div>`;
+}
+function veLinh() {
+  const ds = canCanBan(kyBan).map(x => x.c), nha = CAN_NHA.map(timCan).filter(Boolean);
+  const phong = ds.filter(c => c.ma === MA_PHONG_HOUSE), ngoai = ds.filter(c => !laNhaMiChi(c) && c.ma !== MA_PHONG_HOUSE);
+  const thieu = kho.cans.filter(c => demToi(kyBan).some(k => ttDem(c, k) === 'chua') && !laNhaMiChi(c));
+  const khoi = (t, d, p) => d.length ? `<h3>${t}</h3>${p ? `<p class="mo nho">${p}</p>` : ''}${d.map(theCanBan).join('')}` : '';
+  return `<button class="lui" onclick="moMan('cac')">‹ Các phòng</button>
+    <div class="phong" style="padding-top:14px">${av(2)}<div><h2>Linh</h2><p>Căn cần bán</p></div></div>
+    <div class="than doc"><div class="kyban" role="group" aria-label="Khoảng ngày">${KY_BAN.map(([n, t]) => `<button aria-pressed="${kyBan === n}" onclick="kyBan=${n};veLai()"><b>${canCanBan(n).length}</b>${t}</button>`).join('')}</div>
+    <p class="mo nho" style="margin-top:8px">Số căn còn ít nhất một đêm trống, tính từ đêm nay.</p>
+    <div class="hang" style="margin-top:12px"><button class="nut" onclick="taiKhoCan(true)">Lấy lịch mới nhất</button><span class="mo nho">Lịch lấy lúc: ${kho.capNhat ? new Date(kho.capNhat).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'chưa có'}</span></div>
+    ${kho.cans.length && lichCu() ? '<p class="luuy">Lịch này lấy đã hơn 3 tiếng, có thể đã đổi. Bấm Lấy lịch mới nhất trước khi báo khách.</p>' : ''}
+    ${!kho.cans.length ? '<p class="luuy">Chưa có lịch căn. Bấm Lấy lịch mới nhất.</p>' : `
+    ${khoi('Nhà MiChi', nha)}${khoi('Phong House', phong, 'Bán giúp bạn anh.')}${khoi(`Sale ngoài (${ngoai.length} căn)`, ngoai)}
+    ${ds.length ? '' : '<p class="mo" style="margin-top:16px">Không thấy căn nào còn trống trong khoảng này.</p>'}
+    ${thieu.length ? `<details><summary>${thieu.length} căn có đêm chưa rõ lịch, nên hỏi lại chủ nhà</summary>${thieu.map(c => `<p class="nho" style="padding:4px 0">${h(c.ten)} <span class="ma">${h(c.ma)}</span> ${c.coLich ? 'thiếu một số đêm' : 'chưa đọc được lịch'}</p>`).join('')}</details>` : ''}`}</div>`;
+}
+function moLinh() {
+  moMan('linh');
+  if (caiDat.gatewayUrl && (!kho.capNhat || Date.now() - new Date(kho.capNhat) > 30 * 60e3)) taiKhoCan(false);
+}
+// Dòng nhắc ở trang chủ: Cottage và Maison còn trống trong 3 ngày tới
+function nhacCanBan() {
+  const ds = CAN_NHA.map(timCan).filter(Boolean).map(c => ({ c, dem: demTrong(c, 3) })).filter(x => x.dem.length);
+  if (!ds.length) return '';
+  return `<button class="mucdong" onclick="kyBan=3;moLinh()">${av(2)}<span class="g"><b>${ds.map(x => `${h(x.c.ten)} trống ${x.dem.length} đêm`).join(', ')}</b><small>Trong 3 ngày tới, bấm để xem căn cần bán</small></span></button>`;
+}
