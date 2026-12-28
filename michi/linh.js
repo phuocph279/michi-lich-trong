@@ -2,7 +2,7 @@
 const MA_PHONG_HOUSE = 'MC 10';
 const KY_BAN = [[1, 'Tối nay'], [3, '3 ngày'], [7, '7 ngày']];
 const TEN_DEM = { trong: 'Trống', dat: 'Đã đặt', giu: 'Giữ', chua: 'Chưa rõ' };
-let kyBan = 3;
+let kyBan = 3, tabLinh = 'ban';
 
 // Tính từ đêm nay: 1 = đêm nay, 3 = đêm nay và 2 đêm sau, 7 = đêm nay và 6 đêm sau
 const demToi = n => Array.from({ length: n }, (_, i) => iso(congNgay(homNay(), i)));
@@ -29,13 +29,16 @@ function theCanBan(c) {
     ${gia ? `<p class="mo nho">${gia}</p>` : ''}</div>`;
 }
 function veLinh() {
+  return `<button class="lui" onclick="moMan('cac')">‹ Các phòng</button>
+    <div class="phong" style="padding-top:14px">${av(2)}<div><h2>Linh</h2><p>Sale</p></div></div>
+    <div class="tab">${[['ban', 'Căn cần bán'], ['xn', 'Xác nhận đặt phòng']].map(([k, t]) => `<button aria-pressed="${tabLinh === k}" onclick="tabLinh='${k}';veLai();scrollTo(0,0)">${t}</button>`).join('')}</div>${tabLinh === 'xn' ? `<div class="than doc">${veXacNhan()}</div>` : veCanBan()}`;
+}
+function veCanBan() {
   const ds = canCanBan(kyBan).map(x => x.c), nha = CAN_NHA.map(timCan).filter(Boolean);
   const phong = ds.filter(c => c.ma === MA_PHONG_HOUSE), ngoai = ds.filter(c => !laNhaMiChi(c) && c.ma !== MA_PHONG_HOUSE);
   const thieu = kho.cans.filter(c => demToi(kyBan).some(k => ttDem(c, k) === 'chua') && !laNhaMiChi(c));
   const khoi = (t, d, p) => d.length ? `<h3>${t}</h3>${p ? `<p class="mo nho">${p}</p>` : ''}${d.map(theCanBan).join('')}` : '';
-  return `<button class="lui" onclick="moMan('cac')">‹ Các phòng</button>
-    <div class="phong" style="padding-top:14px">${av(2)}<div><h2>Linh</h2><p>Căn cần bán</p></div></div>
-    <div class="than doc"><div class="kyban" role="group" aria-label="Khoảng ngày">${KY_BAN.map(([n, t]) => `<button aria-pressed="${kyBan === n}" onclick="kyBan=${n};veLai()"><b>${canCanBan(n).length}</b>${t}</button>`).join('')}</div>
+  return `<div class="than doc"><div class="kyban" role="group" aria-label="Khoảng ngày">${KY_BAN.map(([n, t]) => `<button aria-pressed="${kyBan === n}" onclick="kyBan=${n};veLai()"><b>${canCanBan(n).length}</b>${t}</button>`).join('')}</div>
     <p class="mo nho" style="margin-top:8px">Số căn còn ít nhất một đêm trống, tính từ đêm nay.</p>
     <div class="hang" style="margin-top:12px"><button class="nut" onclick="taiKhoCan(true)">Lấy lịch mới nhất</button><span class="mo nho">Lịch lấy lúc: ${kho.capNhat ? new Date(kho.capNhat).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'chưa có'}</span></div>
     ${kho.cans.length && lichCu() ? '<p class="luuy">Lịch này lấy đã hơn 3 tiếng, có thể đã đổi. Bấm Lấy lịch mới nhất trước khi báo khách.</p>' : ''}
@@ -52,5 +55,5 @@ function moLinh() {
 function nhacCanBan() {
   const ds = CAN_NHA.map(timCan).filter(Boolean).map(c => ({ c, dem: demTrong(c, 3) })).filter(x => x.dem.length);
   if (!ds.length) return '';
-  return `<button class="mucdong" onclick="kyBan=3;moLinh()">${av(2)}<span class="g"><b>${ds.map(x => `${h(x.c.ten)} trống ${x.dem.length} đêm`).join(', ')}</b><small>Trong 3 ngày tới, bấm để xem căn cần bán</small></span></button>`;
+  return `<button class="mucdong" onclick="kyBan=3;tabLinh='ban';moLinh()">${av(2)}<span class="g"><b>${ds.map(x => `${h(x.c.ten)} trống ${x.dem.length} đêm`).join(', ')}</b><small>Trong 3 ngày tới, bấm để xem căn cần bán</small></span></button>`;
 }
