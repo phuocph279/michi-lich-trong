@@ -77,14 +77,14 @@ function xemTin() {
   const t = tinhDon(don), dong = (c, ds) => ds.map(x => `<p class="${c}" style="margin-top:10px">${h(x)}</p>`).join('');
   return `${t.tong !== null || t.dem ? `<div class="tk" style="margin:14px 0 0"><div class="o"><b>${t.dem || '?'}</b>đêm</div><div class="o"><b>${t.tong !== null ? vnd(t.tong) : '?'}</b>tổng tiền</div><div class="o"><b>${t.con !== null ? vnd(t.con) : '?'}</b>còn lại</div></div>` : ''}
     ${dong('baoloi', t.sai)}${dong('luuy', t.luuY)}
-    <div class="nuts"><button class="chinhto" onclick="soanLai()">Soạn đơn mới</button><button class="chinhto c" onclick="chepXN()" ${t.xong ? '' : 'disabled'}>Chép tin</button></div>
+    <div class="nuts"><button class="chinhto" onclick="soanLai()">Soạn đơn mới</button><button class="chinhto c" onclick="chepXN()" ${t.xong ? '' : 'disabled'}>Chép tin</button></div>${t.xong && API_BK ? '<button class="chinhto" style="margin-top:10px" onclick="luuTuXN()">Lưu đơn vào sổ</button>' : ''}
     ${t.xong ? `<h3>Tin gửi khách</h3><div class="tinxn">${h(tinXacNhan(don))}</div>` : t.thieu.length ? `<p class="mo" style="margin-top:14px">Còn thiếu: ${h(t.thieu.join(', '))}.</p>` : ''}`;
 }
 function veXacNhan() {
   const o = (k, nhan, them = '') => `<label class="tr">${nhan}<input type="text" autocomplete="off" value="${h(don[k])}" oninput="suaDon('${k}',this.value)" ${them}></label>`;
   const ngay = (k, nhan) => `<label class="tr">${nhan}<input type="date" value="${h(don[k])}" onchange="suaDon('${k}',this.value)"></label>`;
   return `<div class="nuts" style="margin-top:0" role="group" aria-label="Chọn căn">${Object.keys(NHA_XN).map(m => `<button class="chinhto ${don.ma === m ? 'c' : ''}" aria-pressed="${don.ma === m}" onclick="doiNhaXN('${m}')">${NHA_XN[m].ten}</button>`).join('')}</div>
-    <p class="mo nho" style="margin-top:8px">Thông tin khách không được lưu lại. Đóng app là mất, nên chép tin trước khi thoát.</p>
+    <p class="mo nho" style="margin-top:8px">Đóng app là mất thông tin đang soạn. Muốn giữ đơn thì bấm Lưu đơn vào sổ.</p>
     <div class="oxn">${o('ten', 'Tên khách')}${o('sdt', 'Số điện thoại', 'inputmode="tel"')}${ngay('den', 'Ngày nhận')}${ngay('di', 'Ngày trả')}
       ${o('khach', 'Số khách', 'placeholder="12"')}${o('loai', 'Hình thức thuê')}
       ${o('gia', 'Giá mỗi đêm', 'placeholder="2tr5"')}${o('coc', 'Đã cọc', 'placeholder="1tr, chưa cọc gõ 0"')}

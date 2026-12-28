@@ -31,7 +31,7 @@ function theCanBan(c) {
 function veLinh() {
   return `<button class="lui" onclick="moMan('cac')">‹ Các phòng</button>
     <div class="phong" style="padding-top:14px">${av(2)}<div><h2>Linh</h2><p>Sale</p></div></div>
-    <div class="tab">${[['ban', 'Căn cần bán'], ['xn', 'Xác nhận đặt phòng']].map(([k, t]) => `<button aria-pressed="${tabLinh === k}" onclick="tabLinh='${k}';veLai();scrollTo(0,0)">${t}</button>`).join('')}</div>${tabLinh === 'xn' ? `<div class="than doc">${veXacNhan()}</div>` : veCanBan()}`;
+    <div class="tab">${[['ban', 'Căn cần bán'], ['xn', 'Xác nhận'], ['bk', 'Booking']].map(([k, t]) => `<button aria-pressed="${tabLinh === k}" onclick="${k === 'bk' ? 'moBK()' : `tabLinh='${k}';veLai();scrollTo(0,0)`}">${t}</button>`).join('')}</div>${tabLinh === 'xn' ? `<div class="than doc">${veXacNhan()}</div>` : tabLinh === 'bk' ? `<div class="than doc">${veBooking()}</div>` : veCanBan()}`;
 }
 function veCanBan() {
   const ds = canCanBan(kyBan).map(x => x.c), nha = CAN_NHA.map(timCan).filter(Boolean);
