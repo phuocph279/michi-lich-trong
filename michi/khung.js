@@ -2,7 +2,7 @@
 const NGUOI = [
   { ten: 'Mai', vai: 'Trợ lý', hinh: 'mai', lam: 'Báo cáo mỗi ngày, cảnh báo' },
   { ten: 'Khoa', vai: 'Marketing', hinh: 'khoa', lam: 'Fanpage, bài viết, thống kê', mo: true, giao: true },
-  { ten: 'Linh', vai: 'Sale', hinh: 'linh', lam: 'Căn cần bán, xác nhận, booking', mo: true },
+  { ten: 'Linh', vai: 'Sale', hinh: 'linh', lam: 'Căn cần bán, xác nhận, booking, căn mới', mo: true },
   { ten: 'Minh', vai: 'Tài chính', hinh: 'minh', lam: 'Thu chi, tiền cọc, lời lỗ' },
   { ten: 'Thảo', vai: 'CSKH', hinh: 'thao', lam: 'Nhận nhà, báo dọn, sự cố' }];
 const TAB = [['lich', 'Lịch đăng'], ['bai', 'Bài viết'], ['sale', 'Căn trống'], ['kho', 'Kho căn'], ['caidat', 'Cài đặt']];
