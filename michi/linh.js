@@ -15,6 +15,31 @@ function canCanBan(n) {
 }
 const lichCu = () => !kho.capNhat || Date.now() - new Date(kho.capNhat) > 3 * 3600e3;
 
+// Lịch tự cập nhật 5 lần mỗi ngày: Google đọc lịch chủ nhà theo giờ, app lấy bản mới khi qua mỗi mốc
+const GIO_LICH = [6, 10, 14, 18, 22], LECH = 20 * 60e3; // Google chạy lệch tối đa khoảng 15 phút
+let thuLich = 0;
+function mocLich(luc = Date.now()) {
+  const d = new Date(luc - LECH), g = GIO_LICH.filter(x => x <= d.getHours()).pop();
+  if (g === undefined) d.setDate(d.getDate() - 1);
+  d.setHours(g === undefined ? GIO_LICH[GIO_LICH.length - 1] : g, 0, 0, 0);
+  return d.getTime() - LECH;
+}
+async function lichTheoGio() {
+  const moc = mocLich(), co = t => t && new Date(t).getTime() >= moc;
+  if (document.visibilityState !== 'visible' || !maTruyCap() || !caiDat.gatewayUrl || !caiDat.gatewayKey || co(kho.capNhat) || Date.now() - thuLich < 10 * 60e3) return;
+  thuLich = Date.now();
+  try {
+    const d = await (await fetch(`${caiDat.gatewayUrl}?api=1&banLuu=1&key=${encodeURIComponent(caiDat.gatewayKey)}&t=${Date.now()}`)).json();
+    if (co(kho.capNhat)) return; // trong lúc chờ đã có lịch mới hơn
+    if (!d.cans || !co(d.capNhat)) return taiKhoCan(false);
+    kho = { capNhat: d.capNhat, cans: d.cans.filter(canThat) };
+    try { localStorage.setItem('tf-kho', JSON.stringify(kho)); } catch (e) { }
+    if (!dangSua) veLaiNen();
+  } catch (e) { } // mất mạng thì 10 phút sau thử lại
+}
+setInterval(lichTheoGio, 60e3);
+document.addEventListener('visibilitychange', lichTheoGio);
+
 function giaCanBan(c, dem) {
   const g = dem.map(k => giaDem(c, k)).filter(Boolean); if (!g.length) return '';
   const a = Math.min(...g), b = Math.max(...g);
@@ -41,6 +66,7 @@ function veCanBan() {
   return `<div class="than doc"><div class="kyban" role="group" aria-label="Khoảng ngày">${KY_BAN.map(([n, t]) => `<button aria-pressed="${kyBan === n}" onclick="kyBan=${n};veLai()"><b>${canCanBan(n).length}</b>${t}</button>`).join('')}</div>
     <p class="mo nho" style="margin-top:8px">Số căn còn ít nhất một đêm trống, tính từ đêm nay.</p>
     <div class="hang" style="margin-top:12px"><button class="nut" onclick="taiKhoCan(true)">Lấy lịch mới nhất</button><span class="mo nho">Lịch lấy lúc: ${kho.capNhat ? new Date(kho.capNhat).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : 'chưa có'}</span></div>
+    <p class="mo nho" style="margin-top:6px">Tự cập nhật lúc ${GIO_LICH.join('h, ')}h mỗi ngày.</p>
     ${kho.cans.length && lichCu() ? '<p class="luuy">Lịch này lấy đã hơn 3 tiếng, có thể đã đổi. Bấm Lấy lịch mới nhất trước khi báo khách.</p>' : ''}
     ${!kho.cans.length ? '<p class="luuy">Chưa có lịch căn. Bấm Lấy lịch mới nhất.</p>' : `
     ${khoi('Nhà MiChi', nha)}${khoi('Phong House', phong, 'Bán giúp bạn anh.')}${khoi(`Sale ngoài (${ngoai.length} căn)`, ngoai)}
