@@ -185,11 +185,21 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .lichthang table{border-collapse:separate;border-spacing:0;font-size:13px}.lichthang td,.lichthang th{padding:6px 4px;min-width:40px;text-align:center;border-bottom:1px solid var(--vien);background:var(--bg);font-weight:500}
 .lichthang tr:first-child th{position:sticky;top:0;z-index:2}.lichthang th:first-child{position:sticky;left:0;z-index:1;text-align:left;min-width:112px;max-width:112px;padding-left:10px;overflow-wrap:anywhere;font-weight:600}.lichthang tr:first-child th:first-child{z-index:3}
 .lichthang small{display:block;font-weight:400;color:var(--mo)}.lichthang .trong{background:var(--vangNen);color:var(--vang);font-weight:700}.lichthang .dat,.lichthang .giu,.lichthang .chua{background:var(--nen);color:var(--mo)}.lichthang .nay{color:var(--chon)}
-/* Phòng Minh: khoản chi */
+/* Phòng Minh: tài chính */
 .mucdong .sotien{flex:none;font:700 17px/1.2 "Baloo 2",sans-serif}
 .chonthang{display:flex;align-items:center;justify-content:space-between;margin-top:16px}.chonthang h3{margin:0}.chonthang .nut{min-width:48px;font-size:20px;line-height:1.2}
-.tongchi{margin-top:12px;color:var(--mo)}.tongchi b{display:block;font:800 32px/1.1 "Baloo 2",sans-serif;color:var(--chu)}
-.phanchi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.phanchi.chon{margin-top:4px}
-.phanchi button{border:1.5px solid var(--vien);border-radius:14px;padding:8px 12px;font-size:14px;min-height:48px}.phanchi.chon button{font-size:15px;text-align:center}
-.phanchi b{display:block;font:700 18px/1.2 "Baloo 2",sans-serif}
-.phanchi button[aria-pressed=true]{background:var(--chonNen);border-color:var(--chon);color:var(--chon);font-weight:600}
+
+:root{--tc-cot:#257de0;--tc-mai:#f47230;--tc-sale:#00b894;--tc-chi:#b9aa9b}
+@media(prefers-color-scheme:dark){:root{--tc-cot:#338ced;--tc-mai:#e76624;--tc-sale:#00a888;--tc-chi:#7d6b5c}}
+.tc-am{color:var(--do)!important}.tc-ket{margin-top:14px}.tc-ket>b{display:block;font:800 38px/1.1 "Baloo 2",sans-serif}
+.tc-muc{display:grid;gap:10px;margin-top:16px}.tc-muc button{border:1.5px solid var(--vien);border-left:10px solid;border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+.tc-muc b{font:700 19px/1.2 "Baloo 2",sans-serif}.tc-muc strong{font:800 21px/1.2 "Baloo 2",sans-serif;text-align:right}.tc-muc small{font-size:14px;color:var(--mo)}.tc-muc small:last-child{text-align:right;color:var(--chon);font-weight:600}
+.tc-o{display:inline-block;flex:none;width:11px;height:11px;border-radius:3px;margin-right:6px}.tc-chu{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mo);margin:4px 0 8px}
+.tc-bd{display:block;width:100%;overflow:visible}.tc-bd text{fill:var(--mo);font:13px "Be Vietnam Pro",sans-serif}.tc-bd .chon{fill:var(--chu);font-weight:600}.tc-bd .giua{font:800 23px "Baloo 2",sans-serif;fill:var(--chu)}.tc-bd .bam{cursor:pointer;fill:transparent}.tc-bd .bam:hover{fill:var(--chon);fill-opacity:.07}
+.tc-vong{display:grid;grid-template-columns:140px minmax(0,1fr);gap:18px;align-items:center;margin-top:8px}.tc-vong p{display:flex;align-items:center;padding:7px 0;font-size:15px}.tc-vong p+p{border-top:1px solid var(--vien)}.tc-vong span{flex:1}
+.tc-hai{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:340px;text-align:center;margin-top:8px}.tc-hai svg{max-width:130px;margin:auto}
+.tc-thanh{margin-top:11px}.tc-thanh div{display:flex;justify-content:space-between;gap:12px;font-size:15px}.tc-thanh b{font-weight:600;white-space:nowrap}.tc-thanh i{display:block;height:12px;min-width:3px;border-radius:0 4px 4px 0;margin-top:4px;background:var(--tc-chi)}
+.tc-bang{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.tc-bang th,.tc-bang td{padding:9px 3px;text-align:right;border-top:1px solid var(--vien);font-weight:500}.tc-bang th:first-child{text-align:left}.tc-bang thead th{border:0;vertical-align:bottom}.tc-bang .dam>*{font-weight:600}
+.tc-o4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.tc-o4>div{background:var(--nen);border-radius:14px;padding:9px 12px;font-size:14px;color:var(--mo)}.tc-o4 b{display:block;font:700 21px/1.2 "Baloo 2",sans-serif;color:var(--chu)}.tc-o4 small{font-size:13px}
+.tc-bc p{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--vien)}.tc-bc p:first-child{border-top:0}.tc-bc b{font-weight:500;white-space:nowrap}.tc-bc .dam,.tc-bc .dam b{font-weight:600}
+@media(min-width:761px){.tc-muc{grid-template-columns:repeat(3,minmax(0,1fr))}.tc-muc button{grid-template-columns:minmax(0,1fr)}.tc-muc strong,.tc-muc small:last-child{text-align:left}}

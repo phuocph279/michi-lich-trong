@@ -3,7 +3,7 @@ const NGUOI = [
   { ten: 'Mai', vai: 'Trợ lý', hinh: 'mai', lam: 'Báo cáo mỗi ngày, cảnh báo' },
   { ten: 'Khoa', vai: 'Marketing', hinh: 'khoa', lam: 'Fanpage, bài viết, thống kê', mo: true, giao: true },
   { ten: 'Linh', vai: 'Sale', hinh: 'linh', lam: 'Tìm phòng, căn cần bán, xác nhận, booking, căn mới', mo: true },
-  { ten: 'Minh', vai: 'Tài chính', hinh: 'minh', lam: 'Ghi khoản chi', mo: true },
+  { ten: 'Minh', vai: 'Tài chính', hinh: 'minh', lam: 'Doanh thu, chi phí, lợi nhuận', mo: true },
   { ten: 'Thảo', vai: 'CSKH', hinh: 'thao', lam: 'Nhận nhà, báo dọn, sự cố' }];
 const TAB = [['lich', 'Lịch đăng'], ['bai', 'Bài viết'], ['sale', 'Căn trống'], ['kho', 'Kho căn'], ['caidat', 'Cài đặt']];
 const GOI_Y = ['Viết 3 bài về MiChi Cottage', 'Viết 3 bài về MiChi Maison', 'Viết bài cho các ngày còn trống trong 7 ngày tới', 'Đọc lại bài nháp tuần này, viết cho cuốn hơn', 'Lấy lịch trống mới nhất, viết bài căn trống cuối tuần này'];
