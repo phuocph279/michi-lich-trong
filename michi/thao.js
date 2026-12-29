@@ -52,7 +52,7 @@ function tinTruoc(d) {
   const nha = nhaThao(d), n = conNgay(d.den), gan = n <= 1;
   return [chao(d), `${n === 0 ? 'Hôm nay là' : n === 1 ? 'Ngày mai là' : `Còn ${n} ngày nữa là tới`} ngày mình nhận phòng tại ${d.can}. MiChi gửi lại thông tin để mình xem giúp:`, '',
     `📅 Nhận phòng: ${nha ? '14h ' : ''}${ngayThao(d.den)}`, d.di && `📅 Trả phòng: ${nha ? '12h ' : ''}${ngayThao(d.di)}`, d.khach !== '' && `👥 Số khách: ${d.khach}`,
-    gan && nha && `📍 Địa chỉ: ${nha.diaChi}`, gan && dongTien(d), '',
+    gan && nha && `📍 Địa chỉ: ${nha.diaChi}`, gan && dongTien(d), '', loiTT(d.den, d.di || d.den), '',
     gan ? 'Mình dự kiến khoảng mấy giờ tới, nhắn giúp MiChi để chuẩn bị nha.' : 'Mình nhắn lại giúp MiChi:\n• Số khách có thay đổi không\n• Dự kiến mấy giờ tới\n• Có đi ô tô không', '',
     gan && nha ? `Cần hỗ trợ mình gọi ${HOTLINE_XN} nha. Chúc cả nhà đi đường bình an!` : 'Cần hỗ trợ gì mình cứ nhắn MiChi nha.'];
 }
@@ -67,6 +67,7 @@ const MUC_THAO = {
   them: { p: 'den o', ten: 'Đi thêm người được không?', tin: phuThuThao },
   no: { p: 'den o di', ten: 'Còn phải trả bao nhiêu?', tin: tienThao },
   doi: { p: 'den', ten: 'Muốn đổi ngày hoặc hủy', tin: () => ['Dạ hủy hoặc đổi ngày vui lòng báo sớm, MiChi hỗ trợ tùy trường hợp ạ.', 'Mình cho MiChi biết ngày muốn đổi để kiểm tra lịch nha.'] },
+  troi: { p: 'den o', ten: 'Thời tiết mấy ngày tới thế nào?', tin: d => { const t = loiTT(d.den, d.di || d.den); return t ? ['Dạ MiChi gửi mình dự báo nha.', t, 'Thời tiết Đà Lạt đổi nhanh, gần ngày mình hỏi lại MiChi cập nhật thêm ạ.'] : [hoiLai]; } },
   bbq: { p: 'den o', ten: 'Có đồ nướng BBQ không?', thieu: 'nhà nào có bếp nướng, có tính phí không', tin: () => [hoiLai, 'Nhóm mình định nướng ngày nào, khoảng mấy người ạ?'] },
   hoitham: { p: 'o di', gui: 1, ten: 'Hỏi thăm khách đang ở', tin: d => [chao(d), `Mình ở ${d.can} có thấy thoải mái không ạ? Có gì chưa ổn hay cần thêm gì, mình nhắn MiChi hỗ trợ liền nha.`, 'Chúc cả nhà có những ngày thật vui ở Đà Lạt!'] },
   nhactien: { p: 'o di', gui: 1, ten: 'Nhắc tiền còn lại', chi: conThu, tin: d => [chao(d), `Tiền phòng còn lại của mình là ${vnd(d.no)}. Mình thanh toán giúp MiChi khi thuận tiện nha. MiChi cảm ơn mình nhiều ạ!`] },
@@ -148,7 +149,7 @@ function veThao() {
   const ds = donPhan(phanThao), gan = demToi(4), ph = PHAN_THAO.find(x => x[0] === phanThao);
   const kin = phanThao === 'den' ? demChuaCoDon().map(x => ({ ten: x.ten, dem: x.dem.filter(k => gan.includes(k)) })).filter(x => x.dem.length) : [];
   const thieu = bk.ds.filter(d => !huyBK(d) && d.trangThai !== 'Đã trả phòng' && (!d.den || !d.di)).length;
-  return than(`<div class="kyban" role="group" aria-label="Nhóm khách">${PHAN_THAO.map(([k, t, v]) => `<button aria-pressed="${phanThao === k}" onclick="phanThao='${k}';veLai()"><b>${donPhan(k).length}</b>${t}<small style="display:block">${v}</small></button>`).join('')}</div>
+  return than(`<div class="kyban" role="group" aria-label="Nhóm khách">${PHAN_THAO.map(([k, t, v]) => `<button aria-pressed="${phanThao === k}" onclick="phanThao='${k}';veLai()"><b>${donPhan(k).length}</b>${t}<small style="display:block">${v}</small></button>`).join('')}</div>${veTT()}
     <p class="mo nho" style="margin-top:8px">${ph[3]}${ds.length ? ` ${ds.filter(chuaGui).length} khách chưa gửi tin.` : ''}</p>${hang}
     ${kin.map(x => `<p class="luuy">${h(x.ten)}: lịch đã kín đêm ${x.dem.map(k => dm(tuIso(k))).join(', ')} nhưng sổ chưa có đơn. Anh nhập đơn bên Linh thì Thảo mới thấy khách.</p>`).join('')}
     ${thieu ? `<p class="luuy">${thieu} đơn trong sổ thiếu ngày nhận hoặc ngày trả nên có thể chưa xếp đúng chỗ.</p>` : ''}
