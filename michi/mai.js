@@ -118,7 +118,8 @@ function loiBaiMai(b) {
   if (t.trim().length < 150) chu.push('bài quá ngắn');
   // Bài gộp cả nhà MiChi lẫn căn bán giúp thì được có giá của Cottage, Maison nên không xét ở đây
   if (can.length && !can.some(m => CAN_NHA.includes(m)) && SO_TIEN_MAI.test(t)) chu.push('căn bán giúp mà bài có ghi giá');
-  if ((t.match(SO_DT_MAI) || []).some(s => soGon(s) !== soGon(HOTLINE_XN))) chu.push('có số điện thoại không phải hotline MiChi');
+  const soNha = [HOTLINE_XN, ...((caiDat.chuKy || '').match(SO_DT_MAI) || [])].map(soGon); // hotline và số trong chữ ký fanpage
+  if ((t.match(SO_DT_MAI) || []).some(s => !soNha.includes(soGon(s)))) chu.push('có số điện thoại lạ, không phải số của MiChi');
   if (/hoàn\s*(lại\s*)?(tiền\s*)?100\s*%/i.test(t)) chu.push('có câu hoàn 100%, trái với câu hủy đổi anh đã chốt');
   if (can.includes('MC 02') && /bậc thềm/i.test(t)) chu.push('nhắc chuyện bậc thềm của Maison');
   if (can.includes('MC 01') && /gác[^.\n]{0,30}\d+\s*(người|khách)/i.test(t)) chu.push('ghi số người trên gác của Cottage');
