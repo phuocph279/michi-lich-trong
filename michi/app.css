@@ -203,3 +203,5 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .tc-o4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}.tc-o4>div{background:var(--nen);border-radius:14px;padding:9px 12px;font-size:14px;color:var(--mo)}.tc-o4 b{display:block;font:700 21px/1.2 "Baloo 2",sans-serif;color:var(--chu)}.tc-o4 small{font-size:13px}
 .tc-bc p{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--vien)}.tc-bc p:first-child{border-top:0}.tc-bc b{font-weight:500;white-space:nowrap}.tc-bc .dam,.tc-bc .dam b{font-weight:600}
 @media(min-width:761px){.tc-muc{grid-template-columns:repeat(3,minmax(0,1fr))}.tc-muc button{grid-template-columns:minmax(0,1fr)}.tc-muc strong,.tc-muc small:last-child{text-align:left}}
+
+.tinthao{width:100%;resize:vertical;line-height:1.5;margin-top:10px}
