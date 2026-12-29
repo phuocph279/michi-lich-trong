@@ -2,7 +2,7 @@
 const MA_PHONG_HOUSE = 'MC 10';
 const KY_BAN = [[1, 'Tối nay'], [3, '3 ngày'], [7, '7 ngày']];
 const TEN_DEM = { trong: 'Trống', dat: 'Đã đặt', giu: 'Giữ', chua: 'Chưa rõ' };
-let kyBan = 3, tabLinh = 'ban';
+let kyBan = 3, tabLinh = 'tim';
 
 // Tính từ đêm nay: 1 = đêm nay, 3 = đêm nay và 2 đêm sau, 7 = đêm nay và 6 đêm sau
 const demToi = n => Array.from({ length: n }, (_, i) => iso(congNgay(homNay(), i)));
@@ -56,7 +56,7 @@ function theCanBan(c) {
 function veLinh() {
   return `<button class="lui" onclick="moMan('cac')">‹ Các phòng</button>
     <div class="phong" style="padding-top:14px">${av(2)}<div><h2>Linh</h2><p>Sale</p></div></div>
-    <div class="tab">${[['ban', 'Căn cần bán'], ['xn', 'Xác nhận'], ['bk', 'Booking'], ['cm', 'Căn mới']].map(([k, t]) => `<button aria-pressed="${tabLinh === k}" onclick="${k === 'bk' ? 'moBK()' : `tabLinh='${k}';veLai();document.querySelector('.tab [aria-pressed=true]').scrollIntoView({inline:'nearest',block:'nearest'});scrollTo(0,0)`}">${t}</button>`).join('')}</div>${tabLinh === 'xn' ? `<div class="than doc">${veXacNhan()}</div>` : tabLinh === 'bk' ? `<div class="than doc">${veBooking()}</div>` : tabLinh === 'cm' ? `<div class="than doc">${veCanMoi()}</div>` : veCanBan()}`;
+    <div class="tab">${[['tim', 'Tìm phòng'], ['ban', 'Căn cần bán'], ['xn', 'Xác nhận'], ['bk', 'Booking'], ['cm', 'Căn mới']].map(([k, t]) => `<button aria-pressed="${tabLinh === k}" onclick="${k === 'bk' ? 'moBK()' : `tabLinh='${k}';veLai();document.querySelector('.tab [aria-pressed=true]').scrollIntoView({inline:'nearest',block:'nearest'});scrollTo(0,0)`}">${t}</button>`).join('')}</div>${tabLinh === 'tim' ? `<div class="than doc">${veTimPhong()}</div>` : tabLinh === 'xn' ? `<div class="than doc">${veXacNhan()}</div>` : tabLinh === 'bk' ? `<div class="than doc">${veBooking()}</div>` : tabLinh === 'cm' ? `<div class="than doc">${veCanMoi()}</div>` : veCanBan()}`;
 }
 function veCanBan() {
   const ds = canCanBan(kyBan).map(x => x.c), nha = CAN_NHA.map(timCan).filter(Boolean);

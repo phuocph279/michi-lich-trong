@@ -179,3 +179,9 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .chonxn{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:10px}.chonxn input{width:22px;height:22px;flex:none}
 .tinxn{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;background:var(--nen);border-radius:16px;padding:14px;margin-top:8px;user-select:text}
 #xemTin .tk,#xemBK .tk{grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(0,3fr)}#xemTin .tk .o,#xemBK .tk .o{padding:8px 10px}#xemTin .tk .o b,#xemBK .tk .o b{font-size:18px;overflow-wrap:anywhere}
+/* Phòng Linh: tìm phòng, lịch cả tháng */
+.canban a.nut{text-decoration:none}
+.lichthang{overflow:auto;margin-top:8px;border:1px solid var(--vien);border-radius:14px;max-height:75vh}
+.lichthang table{border-collapse:separate;border-spacing:0;font-size:13px}.lichthang td,.lichthang th{padding:6px 4px;min-width:40px;text-align:center;border-bottom:1px solid var(--vien);background:var(--bg);font-weight:500}
+.lichthang tr:first-child th{position:sticky;top:0;z-index:2}.lichthang th:first-child{position:sticky;left:0;z-index:1;text-align:left;min-width:112px;max-width:112px;padding-left:10px;overflow-wrap:anywhere;font-weight:600}.lichthang tr:first-child th:first-child{z-index:3}
+.lichthang small{display:block;font-weight:400;color:var(--mo)}.lichthang .trong{background:var(--vangNen);color:var(--vang);font-weight:700}.lichthang .dat,.lichthang .giu,.lichthang .chua{background:var(--nen);color:var(--mo)}.lichthang .nay{color:var(--chon)}
