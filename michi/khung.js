@@ -1,6 +1,6 @@
 // Khung app chung: trang chủ, chờ duyệt, giao việc, các phòng. Phần fanpage nằm ở fanpage.js.
 const NGUOI = [
-  { ten: 'Mai', vai: 'Trợ lý', hinh: 'mai', lam: 'Báo cáo mỗi ngày, cảnh báo' },
+  { ten: 'Mai', vai: 'Trợ lý', hinh: 'mai', lam: 'Báo cáo, cảnh báo, kiểm tra các phòng', mo: true },
   { ten: 'Khoa', vai: 'Marketing', hinh: 'khoa', lam: 'Fanpage, bài viết, thống kê', mo: true, giao: true },
   { ten: 'Linh', vai: 'Sale', hinh: 'linh', lam: 'Tìm phòng, căn cần bán, xác nhận, booking, căn mới', mo: true },
   { ten: 'Minh', vai: 'Tài chính', hinh: 'minh', lam: 'Doanh thu, chi phí, lợi nhuận', mo: true },
@@ -47,7 +47,7 @@ const MAN = {
       <div class="doi">${NGUOI.map((p, i) => `<button onclick="moPhong(${i})"><span class="h" style="background-image:url(hinh/${p.hinh}.webp)"></span><b>${p.ten}</b>${p.vai}</button>`).join('')}</div></div>
       <div class="than"><button class="viecchinh" onclick="moMan('duyet')"><span class="s">${n.gan.length}</span><span><b>${n.gan.length ? 'bài chờ duyệt trong 7 ngày tới' : 'Không còn bài chờ duyệt'}</b>${n.gan.length ? 'Bấm để đọc và duyệt' : '7 ngày tới đã xong'}</span></button>
       <div class="haicot"><div><h3>Hôm nay lên fanpage</h3>${nay.map(b => `<button class="mucdong" onclick="docBai('${h(b.id)}')"><span class="gio">${h(b.gio)}</span><span class="g"><b>${h(dongTen(b))}</b></span>${theBai(b)}</button>`).join('') || '<p class="mo">Hôm nay chưa có bài nào.</p>'}</div>
-      <div><h3>Cần để ý</h3>${nhacThao() + nhacCanBan() + y.join('') || '<p class="mo">Mọi thứ ổn, không có gì cần nhắc.</p>'}</div></div></div>`;
+      <div><h3>Cần để ý</h3>${nhacMai() + nhacThao() + nhacCanBan() + y.join('') || '<p class="mo">Mọi thứ ổn, không có gì cần nhắc.</p>'}</div></div></div>`;
   },
   duyet() {
     const n = nhomDuyet(), khoi = (t, ds, p) => ds.length ? `<h3>${t}</h3>${p ? `<p class="mo nho">${p}</p>` : ''}${ds.map(mucBai).join('')}` : '';
@@ -86,13 +86,14 @@ const MAN = {
   linh: () => veLinh(),
   minh: () => veMinh(),
   thao: () => veThao(),
+  mai: () => veMai(),
   phong() {
     const f = { lich: veLich, bai: veDanhSach, kho: veKho, sale: veSale, caidat: veCaiDat }[trang];
     return `<div class="phong">${av(1)}<div><h2>Khoa</h2><p>${daKetNoi() ? 'Fanpage ' + h(caiDat.pageName || caiDat.pageId) : 'Marketing, chưa kết nối fanpage'}</p></div></div>
       <div class="tab">${TAB.map(t => `<button aria-pressed="${trang === t[0]}" onclick="moTab('${t[0]}')">${t[1]}</button>`).join('')}</div><div class="than phongkhoa">${f()}</div>`;
   }
 };
-const THUOC = { nha: 'nha', duyet: 'duyet', bai: 'duyet', giao: 'giao', cac: 'cac', chua: 'cac', linh: 'cac', minh: 'cac', thao: 'cac', phong: 'cac' };
+const THUOC = { nha: 'nha', duyet: 'duyet', bai: 'duyet', giao: 'giao', cac: 'cac', chua: 'cac', linh: 'cac', minh: 'cac', thao: 'cac', mai: 'cac', phong: 'cac' };
 function veLai() {
   const cuon = document.querySelector('.tab')?.scrollLeft || 0;
   $('#noiDung').innerHTML = MAN[man]();
@@ -106,7 +107,7 @@ function veLaiNen() { const e = document.activeElement; if (e && e.closest('#noi
 function moMan(m) { man = m; veLai(); scrollTo(0, 0); }
 function moTab(t) { trang = t; man = 'phong'; veLai(); scrollTo(0, 0); document.querySelector('.tab [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 function moTrang(t) { moTab(t); }
-function moPhong(i) { phongAi = i; if (i === 2) moLinh(); else if (i === 3) moMinh(); else if (i === 4) moThao(); else if (NGUOI[i].mo) moTab('lich'); else moMan('chua'); }
+function moPhong(i) { phongAi = i; if (i === 0) moMai(); else if (i === 2) moLinh(); else if (i === 3) moMinh(); else if (i === 4) moThao(); else if (NGUOI[i].mo) moTab('lich'); else moMan('chua'); }
 function docBai(id) { baiDoc = id; moMan('bai'); }
 function ngayGioChon(b) { return { ...b, ngay: $('#dNgay')?.value || b.ngay, gio: $('#dGio')?.value || b.gio }; }
 async function duyetNhanh(id, tt = 'duyet') {
