@@ -44,8 +44,9 @@ const MAN = {
     let trong = 0; for (let i = 0; i < 7; i++) if (!baiViet.some(b => b.ngay === iso(congNgay(homNay(), i)))) trong++;
     if (trong) nhac(`${trong} ngày chưa có bài trong 7 ngày tới`, 'Bấm để mở lịch đăng', "moTab('lich')");
     const nha7 = CAN_NHA.map(timCan).filter(Boolean), o3 = (so, ten, l) => `<button onclick="${l}"><strong>${so}</strong>${ten}</button>`;
-    return `<div class="dinh"><div><p>${THU_DAI[homNay().getDay()]}, ${dm(homNay())}</p><h2>Chào anh Phước,<br>cả đội sẵn sàng</h2></div>
-      <div class="doi ${vuaVao ? 'vao' : ''}">${NGUOI.map((p, i) => `<button onclick="moPhong(${i})"><span class="h" style="background-image:url(hinh/${p.hinh}.webp)"></span><b>${p.ten}</b>${p.vai}</button>`).join('')}</div></div>
+    return `<div class="dinh nha"><div class="loi"><p>${THU_DAI[homNay().getDay()]}, ${dm(homNay())}</p><h2>Chào anh Phước,<br>cả đội sẵn sàng</h2></div>
+      <div class="o3d" id="o3d"><div class="tam" aria-hidden="true">${NGUOI.map(p => `<i style="background-image:url(hinh/${p.hinh}.webp)"></i>`).join('')}</div><button class="rong" onclick="moRongNha()">Mở rộng</button></div>
+      <div class="doi">${NGUOI.map((p, i) => `<button onclick="moPhong(${i})"><b>${p.ten}</b>${p.vai}</button>`).join('')}</div></div>
       <div class="than"><div class="so3">${o3(n.gan.length, 'bài chờ duyệt trong 7 ngày', "moMan('duyet')")}${bk ? o3(donPhan('den').length, 'khách sắp đến', "moThao('den')") : o3('–', maBK() ? 'khách, đang đọc sổ' : 'khách, cần mã booking', "moThao('den')")}${nha7.length ? o3(nha7.reduce((a, c) => a + demTrong(c, 7).length, 0), 'đêm trống trong 7 ngày', "kyBan=7;tabLinh='ban';moLinh()") : o3('–', 'đêm trống, chưa có lịch', "kyBan=7;tabLinh='ban';moLinh()")}</div>
       <div class="haicot"><div><h3>Hôm nay lên fanpage</h3>${nay.map(b => `<button class="mucdong" onclick="docBai('${h(b.id)}')"><span class="gio">${h(b.gio)}</span><span class="g"><b>${h(dongTen(b))}</b></span>${theBai(b)}</button>`).join('') || '<p class="mo">Hôm nay chưa có bài nào.</p>'}</div>
       <div><h3>Cần để ý</h3>${nhacMai() + nhacThao() + nhacCanBan() + y.join('') || '<p class="mo">Mọi thứ ổn, không có gì cần nhắc.</p>'}</div></div></div>`;
@@ -102,9 +103,10 @@ function veLai() {
   document.querySelectorAll('nav button').forEach(b => b.dataset.di === THUOC[man] ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const n = nhomDuyet().gan.length; $('#soDuyet').hidden = !n; $('#soDuyet').textContent = n;
   if (man === 'phong' && trang === 'lich') ganLich();
+  ganNha();
 }
 // Tự cập nhật ngầm thì không vẽ lại khi đang gõ, kẻo mất chữ
-function veLaiNen() { const e = document.activeElement; if (e && e.closest('#noiDung') && /INPUT|TEXTAREA|SELECT/.test(e.tagName)) return; veLai(); }
+function veLaiNen() { if (document.body.classList.contains('to')) return; const e = document.activeElement; if (e && e.closest('#noiDung') && /INPUT|TEXTAREA|SELECT/.test(e.tagName)) return; veLai(); }
 function moMan(m) { man = m; vuaVao = m === 'nha'; veLai(); scrollTo(0, 0); }
 function moTab(t) { trang = t; man = 'phong'; veLai(); scrollTo(0, 0); document.querySelector('.tab [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 function moTrang(t) { moTab(t); }
