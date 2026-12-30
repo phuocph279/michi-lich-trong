@@ -1,5 +1,5 @@
 // Lưu sẵn khung app để mở nhanh. Dữ liệu bài viết luôn lấy mới từ Google khi có mạng.
-var BAN = 'michi-chung-v17';
+var BAN = 'michi-chung-v19';
 var KHUNG = ['./', './index.html', './manifest.webmanifest', './app.css', './fanpage.js', './linh.js', './xac-nhan.js', './booking.js', './can-moi.js', './tim-phong.js', './minh.js', './thoi-tiet.js', './diem-den.js', './hot-trend.js', './thao.js', './mai.js', './khung.js', './hinh/mai.webp', './hinh/khoa.webp', './hinh/linh.webp', './hinh/minh.webp', './hinh/thao.webp', './hinh/mai-dau.webp', './hinh/khoa-dau.webp', './hinh/linh-dau.webp', './hinh/minh-dau.webp', './hinh/thao-dau.webp', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

@@ -7,7 +7,7 @@ const NGUOI = [
   { ten: 'Thảo', vai: 'CSKH', hinh: 'thao', lam: 'Khách sắp đến, đang ở, sắp trả', mo: true }];
 const TAB = [['lich', 'Lịch đăng'], ['bai', 'Bài viết'], ['sale', 'Căn trống'], ['kho', 'Kho căn'], ['caidat', 'Cài đặt']];
 const GOI_Y = ['Viết 3 bài về MiChi Cottage', 'Viết 3 bài về MiChi Maison', 'Viết bài cho các ngày còn trống trong 7 ngày tới', 'Đọc lại bài nháp tuần này, viết cho cuốn hơn', 'Lấy lịch trống mới nhất, viết bài căn trống cuối tuần này'];
-let man = 'nha', phongAi = 1, baiDoc = null, nhapViec = '';
+let man = 'nha', vuaVao = true, phongAi = 1, baiDoc = null, nhapViec = '';
 let viec = []; try { viec = JSON.parse(localStorage.getItem('michi-viec') || '[]'); } catch (e) { }
 const luuViec = () => { try { localStorage.setItem('michi-viec', JSON.stringify(viec.slice(0, 20))); } catch (e) { } };
 const av = i => `<span class="av" style="background-image:url(hinh/${NGUOI[i].hinh}-dau.webp)"></span>`;
@@ -43,9 +43,10 @@ const MAN = {
     if (thieu) nhac(`${thieu} bài sắp tới chưa có ảnh`, 'Mở bài để thêm ảnh từ máy hoặc Drive', "moMan('duyet')");
     let trong = 0; for (let i = 0; i < 7; i++) if (!baiViet.some(b => b.ngay === iso(congNgay(homNay(), i)))) trong++;
     if (trong) nhac(`${trong} ngày chưa có bài trong 7 ngày tới`, 'Bấm để mở lịch đăng', "moTab('lich')");
-    return `<div class="dinh"><h2>Chào anh Phước</h2><p>${THU_DAI[homNay().getDay()]}, ${dm(homNay())}</p>
-      <div class="doi">${NGUOI.map((p, i) => `<button onclick="moPhong(${i})"><span class="h" style="background-image:url(hinh/${p.hinh}.webp)"></span><b>${p.ten}</b>${p.vai}</button>`).join('')}</div></div>
-      <div class="than"><button class="viecchinh" onclick="moMan('duyet')"><span class="s">${n.gan.length}</span><span><b>${n.gan.length ? 'bài chờ duyệt trong 7 ngày tới' : 'Không còn bài chờ duyệt'}</b>${n.gan.length ? 'Bấm để đọc và duyệt' : '7 ngày tới đã xong'}</span></button>
+    const nha7 = CAN_NHA.map(timCan).filter(Boolean), o3 = (so, ten, l) => `<button onclick="${l}"><strong>${so}</strong>${ten}</button>`;
+    return `<div class="dinh"><div><p>${THU_DAI[homNay().getDay()]}, ${dm(homNay())}</p><h2>Chào anh Phước,<br>cả đội sẵn sàng</h2></div>
+      <div class="doi ${vuaVao ? 'vao' : ''}">${NGUOI.map((p, i) => `<button onclick="moPhong(${i})"><span class="h" style="background-image:url(hinh/${p.hinh}.webp)"></span><b>${p.ten}</b>${p.vai}</button>`).join('')}</div></div>
+      <div class="than"><div class="so3">${o3(n.gan.length, 'bài chờ duyệt trong 7 ngày', "moMan('duyet')")}${bk ? o3(donPhan('den').length, 'khách sắp đến', "moThao('den')") : o3('–', maBK() ? 'khách, đang đọc sổ' : 'khách, cần mã booking', "moThao('den')")}${nha7.length ? o3(nha7.reduce((a, c) => a + demTrong(c, 7).length, 0), 'đêm trống trong 7 ngày', "kyBan=7;tabLinh='ban';moLinh()") : o3('–', 'đêm trống, chưa có lịch', "kyBan=7;tabLinh='ban';moLinh()")}</div>
       <div class="haicot"><div><h3>Hôm nay lên fanpage</h3>${nay.map(b => `<button class="mucdong" onclick="docBai('${h(b.id)}')"><span class="gio">${h(b.gio)}</span><span class="g"><b>${h(dongTen(b))}</b></span>${theBai(b)}</button>`).join('') || '<p class="mo">Hôm nay chưa có bài nào.</p>'}</div>
       <div><h3>Cần để ý</h3>${nhacMai() + nhacThao() + nhacCanBan() + y.join('') || '<p class="mo">Mọi thứ ổn, không có gì cần nhắc.</p>'}</div></div></div>`;
   },
@@ -96,7 +97,7 @@ const MAN = {
 const THUOC = { nha: 'nha', duyet: 'duyet', bai: 'duyet', giao: 'giao', cac: 'cac', chua: 'cac', linh: 'cac', minh: 'cac', thao: 'cac', mai: 'cac', phong: 'cac' };
 function veLai() {
   const cuon = document.querySelector('.tab')?.scrollLeft || 0;
-  $('#noiDung').innerHTML = MAN[man]();
+  $('#noiDung').innerHTML = MAN[man](); vuaVao = false;
   const t = document.querySelector('.tab'); if (t) t.scrollLeft = cuon;
   document.querySelectorAll('nav button').forEach(b => b.dataset.di === THUOC[man] ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const n = nhomDuyet().gan.length; $('#soDuyet').hidden = !n; $('#soDuyet').textContent = n;
@@ -104,7 +105,7 @@ function veLai() {
 }
 // Tự cập nhật ngầm thì không vẽ lại khi đang gõ, kẻo mất chữ
 function veLaiNen() { const e = document.activeElement; if (e && e.closest('#noiDung') && /INPUT|TEXTAREA|SELECT/.test(e.tagName)) return; veLai(); }
-function moMan(m) { man = m; veLai(); scrollTo(0, 0); }
+function moMan(m) { man = m; vuaVao = m === 'nha'; veLai(); scrollTo(0, 0); }
 function moTab(t) { trang = t; man = 'phong'; veLai(); scrollTo(0, 0); document.querySelector('.tab [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 function moTrang(t) { moTab(t); }
 function moPhong(i) { phongAi = i; if (i === 0) moMai(); else if (i === 2) moLinh(); else if (i === 3) moMinh(); else if (i === 4) moThao(); else if (NGUOI[i].mo) moTab('lich'); else moMan('chua'); }
