@@ -84,7 +84,9 @@ const chuTep = a => { const [n, v] = demTep(a); return [n ? n + ' ảnh' : '', v
 function nutAnh(c) {
   const a = anhTP[c.ma], x = Array.isArray(a) ? a : !a && soTep()[c.ma] ? soTep()[c.ma].tep.map(t => ({ type: t.mime })) : null, id = c.ma.replace(/\W/g, '');
   if (!x) return `<button class="nut" id="na-${id}" onclick="anhCan('${h(c.ma)}')">${h(a || 'Gửi Hình ảnh/Video')}</button>`;
-  const [n, v] = demTep(x); return [[n, 'image', 'ảnh'], [v, 'video', 'video']].filter(y => y[0]).map(([k, loai, t]) => `<button class="nut" onclick="anhCan('${h(c.ma)}','${loai}')">Gửi ${k} ${t}</button>`).join('');
+  // Zalo trên iPhone chỉ nhận mỗi lần một video, nên mỗi video một nút.
+  const [n, v] = demTep(x), nut = (chu, loai, i) => `<button class="nut" onclick="anhCan('${h(c.ma)}','${loai}'${i === undefined ? '' : ',' + i})">${chu}</button>`;
+  return (n ? nut(`Gửi ${n} ảnh`, 'image') : '') + Array.from({ length: v }, (_, i) => nut(v > 1 ? `Gửi video ${i + 1}` : 'Gửi video', 'video', i)).join('');
 }
 function tienDoAnh(ma, chu) { anhTP[ma] = chu; const o = $('#na-' + ma.replace(/\W/g, '')); if (o) o.textContent = chu; }
 const tuB64 = b => Uint8Array.from(atob(b), k => k.charCodeAt(0));
@@ -145,12 +147,12 @@ async function xemBanMoi(c) {
   try { const d = await goiAnh('ds=1&poster=' + encodeURIComponent(c.anh)); if (dauTep(d) === x.dau || soTep()[c.ma] !== x) return false; } catch (e) { return false; }
   await xoaTep(c.ma); delete anhTP[c.ma]; return true;
 }
-async function anhCan(ma, loai) {
+async function anhCan(ma, loai, i) {
   const c = timCan(ma), a = anhTP[ma];
   if (typeof a === 'string') return;
   const san = a || await docTep(c);
   if (san) {
-    anhTP[ma] = san; const moi = xemBanMoi(c); const gui = san.filter(f => !loai || f.type.startsWith(loai)); await chiaSeAnh(c, gui.length ? gui : san);
+    anhTP[ma] = san; const moi = xemBanMoi(c); const hop = san.filter(f => !loai || f.type.startsWith(loai)), gui = i === undefined ? hop : hop.slice(i, i + 1); await chiaSeAnh(c, gui.length ? gui : san);
     if (await moi) { toast(`${c.ten} vừa có poster hoặc video mới. Bấm lại nút để tải bản mới.`, ''); veTPNen(); }
     return;
   }
