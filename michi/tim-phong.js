@@ -80,7 +80,12 @@ function chepDS() { const ds = dsGui(); if (!ds.length) return toast('Chưa có 
 const VIDEO_TOI_DA = 100e6; // tổng video mỗi căn, nặng hơn thì điện thoại và Zalo khó tải
 const demTep = a => [a.filter(f => f.type.startsWith('image/')).length, a.filter(f => f.type.startsWith('video/')).length];
 const chuTep = a => { const [n, v] = demTep(a); return [n ? n + ' ảnh' : '', v ? v + ' video' : ''].filter(Boolean).join(', '); };
-const chuNutAnh = (ma, a) => Array.isArray(a) ? `Bấm để gửi ${chuTep(a)}` : a ? a : soTep()[ma] ? `Gửi ${chuTep(soTep()[ma].tep.map(t => ({ type: t.mime })))}` : 'Gửi Hình ảnh/Video';
+// Zalo chỉ hiện ảnh, video xem thẳng khi mỗi lần gửi một loại; gửi lẫn ảnh với video thì thành tệp đính kèm. Nên có tệp rồi thì tách hai nút.
+function nutAnh(c) {
+  const a = anhTP[c.ma], x = Array.isArray(a) ? a : !a && soTep()[c.ma] ? soTep()[c.ma].tep.map(t => ({ type: t.mime })) : null, id = c.ma.replace(/\W/g, '');
+  if (!x) return `<button class="nut" id="na-${id}" onclick="anhCan('${h(c.ma)}')">${h(a || 'Gửi Hình ảnh/Video')}</button>`;
+  const [n, v] = demTep(x); return [[n, 'image', 'ảnh'], [v, 'video', 'video']].filter(y => y[0]).map(([k, loai, t]) => `<button class="nut" onclick="anhCan('${h(c.ma)}','${loai}')">Gửi ${k} ${t}</button>`).join('');
+}
 function tienDoAnh(ma, chu) { anhTP[ma] = chu; const o = $('#na-' + ma.replace(/\W/g, '')); if (o) o.textContent = chu; }
 const tuB64 = b => Uint8Array.from(atob(b), k => k.charCodeAt(0));
 async function goiAnh(q) {
@@ -140,19 +145,19 @@ async function xemBanMoi(c) {
   try { const d = await goiAnh('ds=1&poster=' + encodeURIComponent(c.anh)); if (dauTep(d) === x.dau || soTep()[c.ma] !== x) return false; } catch (e) { return false; }
   await xoaTep(c.ma); delete anhTP[c.ma]; return true;
 }
-async function anhCan(ma) {
+async function anhCan(ma, loai) {
   const c = timCan(ma), a = anhTP[ma];
   if (typeof a === 'string') return;
   const san = a || await docTep(c);
   if (san) {
-    anhTP[ma] = san; const moi = xemBanMoi(c); await chiaSeAnh(c, san);
+    anhTP[ma] = san; const moi = xemBanMoi(c); const gui = san.filter(f => !loai || f.type.startsWith(loai)); await chiaSeAnh(c, gui.length ? gui : san);
     if (await moi) { toast(`${c.ten} vừa có poster hoặc video mới. Bấm lại nút để tải bản mới.`, ''); veTPNen(); }
     return;
   }
   tienDoAnh(ma, 'Đang tải…');
   try {
     const x = await taiCan(ma); anhTP[ma] = x.tep;
-    toast(`Đã tải ${chuTep(x.tep)}. Bấm lại nút để chọn Zalo.${x.nhac ? ' Lưu ý: ' + x.nhac + '.' : ''}`, 'tot');
+    toast(`Đã tải ${chuTep(x.tep)}. Bấm nút ${demTep(x.tep).every(Boolean) ? 'Gửi ảnh rồi Gửi video' : 'Gửi'} để chọn Zalo.${x.nhac ? ' Lưu ý: ' + x.nhac + '.' : ''}`, 'tot');
   } catch (e) { delete anhTP[ma]; toast('Không tải được: ' + e.message, 'loi'); }
   veTPNen();
 }
@@ -209,7 +214,7 @@ function nhacGia(x) {
 function theTP(x) {
   const c = x.c, nha = laNhaMiChi(c), dt = (String(c.lienHe || '').match(/(\+?84|0)[\d\s.\-]{8,13}/) || [''])[0].replace(/\D/g, '').replace(/^84/, '0'), id = c.ma.replace(/\W/g, '');
   if (nha && giaTP[c.ma] === undefined && x.tong) giaTP[c.ma] = vnd(x.tong).slice(0, -1);
-  const a = anhTP[c.ma], lk = (u, t) => /^https?:/.test(u || '') ? `<a class="nut" href="${h(u)}" target="_blank" rel="noopener">${t}</a>` : '';
+  const lk = (u, t) => /^https?:/.test(u || '') ? `<a class="nut" href="${h(u)}" target="_blank" rel="noopener">${t}</a>` : '';
   const wc = (c.wcRieng || 0) + (c.wcChung || 0);
   return `<div class="canban"><div class="dongten"><b>${h(c.ten)}</b><span class="ma">${h(c.ma)}</span><span class="badge ${x.du ? 'duyet' : ''}">${x.du ? 'Trống trọn' : `Trống ${x.trong}/${x.tt.length} đêm`}</span></div>
     <p class="mo nho">${h([c.soPhong ? c.soPhong + ' phòng' : '', wc ? wc + ' WC' : '', sucChuaChu(c), c.km != null ? c.km + ' km tới chợ' : '', c.baiXe ? c.baiXe + ' chỗ xe' : ''].filter(Boolean).join(', '))}</p>
@@ -218,7 +223,7 @@ function theTP(x) {
     <p class="nho">${x.du ? `${nha ? 'Giá lịch' : 'Giá thu về, chỉ xem nội bộ'}: <b>${x.tong ? tien(x.tong) : 'chưa có, hỏi chủ nhà'}</b>${x.tong && x.tt.length > 1 ? ` (${tien(x.tb)}/đêm)` : ''}` : ''}</p>
     ${x.du ? `<label class="tr" style="margin-top:8px">Giá báo khách cho cả ${x.tt.length} đêm<input type="text" inputmode="text" autocomplete="off" value="${h(giaGo(c))}" placeholder="vd: 2tr5" oninput="goGiaTP('${h(c.ma)}',this)"></label><p class="mo nho" id="lg-${id}">${nhacGia(x)}</p>
     <label class="chonxn"><input type="checkbox" ${chonTP.includes(c.ma) ? 'checked' : ''} onchange="chonGui('${h(c.ma)}',this.checked)">Chọn để gửi chung một tin</label>
-    <div class="hang"><button class="nut chinh" onclick="guiTin('${h(c.ma)}')">Gửi thông tin căn</button>${c.anh ? `<button class="nut" id="na-${id}" onclick="anhCan('${h(c.ma)}')">${h(chuNutAnh(c.ma, a))}</button>` : ''}</div>` : ''}
+    <div class="hang"><button class="nut chinh" onclick="guiTin('${h(c.ma)}')">Gửi thông tin căn</button>${c.anh ? `${nutAnh(c)}` : ''}</div>` : ''}
     <details><summary>Thông tin nội bộ</summary><div class="nho" style="overflow-wrap:anywhere">${[['Chủ nhà', c.host], ['Liên hệ', c.lienHe], ['Địa chỉ', c.diaChi], ['Ưu điểm', c.uuDiem], ['Nhược điểm', c.nhuocDiem], ['Chỗ đậu xe', c.ghiChuXe]].filter(y => y[1]).map(([t, v]) => `<p style="padding:3px 0"><span class="mo">${t}:</span> ${h(v)}</p>`).join('')}</div>
       <div class="hang" style="margin:8px 0">${dt.length >= 9 ? `<a class="nut" href="tel:${dt}">Gọi chủ nhà</a><a class="nut" href="https://zalo.me/${dt}" target="_blank" rel="noopener">Zalo chủ nhà</a>` : ''}${lk(c.linkLich, 'Lịch gốc')}${lk(c.anh, 'Thư mục ảnh')}${lk(c.maps, 'Bản đồ')}</div></details></div>`;
 }
