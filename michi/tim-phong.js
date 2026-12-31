@@ -33,7 +33,7 @@ function timPhong() {
     const tt = dem.map(k => ttDem(c, k)), trong = tt.filter(s => s === 'trong').length;
     if (!trong || (trong < dem.length && !tt.includes('dat') && !tt.includes('giu'))) { if (tt.includes('chua') && !tt.includes('dat') && !tt.includes('giu')) kq.chuaRo.push(c); if (!trong) continue; }
     const g = dem.map(k => giaTheoKhach(c, k, khach)), du = trong === dem.length, tong = du && g.every(Boolean) ? g.reduce((a, b) => a + b, 0) : 0;
-    const x = { c, tt, trong, du, tong, tb: tong ? Math.round(tong / dem.length) : 0, vua: vuaPhongTP(c, khach) };
+    const x = { c, tt, trong, du, tong, tb: tong ? Math.round(tong / dem.length) : 0, vua: vuaPhongTP(c, khach), giaKhac: tong && new Set(g).size > 1 ? dem.map((k, i) => `${THU[tuIso(k).getDay()]} ${dm(tuIso(k))} ${vnd(g[i])}`).join(', ') : '' };
     if (ns && x.tb > ns * 1.1) { kq.vuotNS++; continue; }
     kq.ds.push(x);
   }
@@ -52,7 +52,10 @@ function sachChoKhach(c, s) {
   return boGia(s).split('\n').filter(l => { const x = nho(l); return !/https?:|địa chỉ|đ\/c|📍|zalo|liên hệ/iu.test(x) && !(duong.length > 4 && x.includes(duong)) && !(host && !nho(c.ten).includes(host) && x.includes(host)); }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 const giaGo = c => giaTP[c.ma] ?? '';
-const giaChu = c => { const v = docTien(giaGo(c)); return v ? `${vnd(v)} / ${demTP().length} đêm` : 'em báo mình ngay ạ'; };
+// giaTP giữ giá báo khách của MỘT đêm; tổng tự nhân. Giá trung bình của lịch bị làm tròn thì lấy đúng tổng của lịch.
+const tongLich = c => { const g = demTP().map(k => giaTheoKhach(c, k, tp.khach)); return g.every(Boolean) ? g.reduce((a, b) => a + b, 0) : 0; };
+function tongBao(c) { const n = demTP().length, v = docTien(giaGo(c)), l = tongLich(c); return !v ? 0 : l && Math.abs(v * n - l) < n ? l : v * n; }
+const giaChu = c => { const v = tongBao(c); return v ? `${vnd(v)} / ${demTP().length} đêm` : 'em báo mình ngay ạ'; };
 const ngayChu = () => { const n = demTP().length; return `${dm(tuIso(tp.den))} đến ${ngayDu(tp.di)} (${n} đêm, ${tp.khach} khách)`; };
 function tinMotCan(c) {
   const tuDong = () => { const wc = (c.wcRieng || 0) + (c.wcChung || 0); return [`🏡 ${c.ten}`, [c.soPhong ? `${c.soPhong} phòng ngủ` : '', wc ? `${wc} WC` : ''].filter(Boolean).join(', '), sucChuaChu(c), (c.tags || []).join(', '), c.km != null ? `Cách chợ Đà Lạt ${c.km} km` : ''].filter(Boolean).join('\n'); };
@@ -75,7 +78,8 @@ async function guiTin(ma) {
   catch (e) { if (e.name !== 'AbortError') baoChep(t, `Đã chép. Dán vào Zalo hoặc Messenger gửi khách.${nhac}`); }
 }
 const dsGui = () => { const d = timPhong().hien.filter(x => x.du), c = d.filter(x => chonTP.includes(x.c.ma)); return c.length ? c : d; };
-function chepDS() { const ds = dsGui(); if (!ds.length) return toast('Chưa có căn nào trống trọn để chép.', 'loi'); if (!giaSai(ds)) baoChep(tinDanhSach(ds), `Đã chép ${ds.length} căn. Dán vào Zalo hoặc Messenger gửi khách.`); }
+const nhacDS = ds => { const t = ds.filter(x => ['thap', 'hoa'].includes(soGia(x))).length, c = ds.filter(x => soGia(x) === 'cao').length; return (t ? ` Chú ý: ${t} căn chưa cao hơn giá lịch.` : '') + (c ? ` ${c} căn vượt mức chênh.` : ''); };
+function chepDS() { const ds = dsGui(); if (!ds.length) return toast('Chưa có căn nào trống trọn để chép.', 'loi'); if (!giaSai(ds)) baoChep(tinDanhSach(ds), `Đã chép ${ds.length} căn. Dán vào Zalo hoặc Messenger gửi khách.${nhacDS(ds)}`); }
 // Poster và video trong thư mục Poster của căn. Lần đầu tải về và lưu sẵn trên máy, các lần sau mở bảng chia sẻ ngay (iPhone chỉ cho mở khi vừa bấm).
 const VIDEO_TOI_DA = 100e6; // tổng video mỗi căn, nặng hơn thì điện thoại và Zalo khó tải
 const demTep = a => [a.filter(f => f.type.startsWith('image/')).length, a.filter(f => f.type.startsWith('video/')).length];
@@ -203,19 +207,50 @@ function tagTP(i) { const t = tagsTP()[i]; tp.tags = tp.tags.includes(t) ? tp.ta
 const tagsTP = () => [...new Set(kho.cans.flatMap(c => c.tags || []))].sort((a, b) => a.localeCompare(b, 'vi'));
 function chonGui(ma, on) { chonTP = chonTP.filter(x => x !== ma); if (on) chonTP.push(ma); const o = $('#nutChepDS'); if (o) o.textContent = chuChepDS(); const v = $('#khoiTaiSan'); if (v) v.innerHTML = veTaiSan(); }
 const chuChepDS = () => { const n = dsGui().length; return chonTP.length ? `Chép tin ${n} căn đã chọn` : `Chép tin cả ${n} căn`; };
-function goGiaTP(ma, o) { giaTP[ma] = o.value; const l = $('#lg-' + ma.replace(/\W/g, '')); if (l) l.textContent = nhacGia(timPhong().ds.find(x => x.c.ma === ma)); }
-function nhacGia(x) {
-  if (!x) return ''; const s = giaGo(x.c).trim(), v = docTien(s);
-  if (!s) return 'Để trống thì tin ghi "em báo mình ngay ạ".';
-  if (!v) return 'Chưa rõ, gõ kiểu 2.500.000 hoặc 2tr5.';
-  if (laNhaMiChi(x.c) || !x.tong) return `Tin sẽ ghi ${vnd(v)}.`;
-  return v > x.tong ? `Tin sẽ ghi ${vnd(v)}, chênh ${vnd(v - x.tong)} so với giá thu về.` : `Tin sẽ ghi ${vnd(v)}, không cao hơn giá thu về, anh xem lại.`;
+// Mức chênh cho phép mỗi đêm so với giá lịch: mỗi căn đặt riêng, căn chưa đặt thì theo mức chung. Lưu trên từng máy.
+const NGUONG_GOC = 500000;
+const nguongRieng = () => { try { return JSON.parse(localStorage.getItem('tf-nguong-can')) || {}; } catch (e) { return {}; } };
+const nguongChung = () => { const v = localStorage.getItem('tf-nguong'); return v === null ? NGUONG_GOC : +v || 0; };
+const nguongTP = c => nguongRieng()[c.ma] ?? nguongChung();
+const chuNguong = c => `Mức chênh căn này: ${vnd(nguongTP(c))} mỗi đêm${nguongRieng()[c.ma] === undefined ? ' (mức chung)' : ''}`;
+function datNguong(o, ma) {
+  const s = o.value.trim(), v = /^0+$/.test(s) ? 0 : docNganSachTP(s), c = ma && timCan(ma), cu = c ? nguongRieng()[ma] : nguongChung();
+  if (!v && !/^0+$/.test(s) && !(c && !s)) { o.value = cu === undefined ? '' : vnd(cu).slice(0, -1); return toast('Mức chênh chưa rõ, gõ kiểu 500k hoặc 500.000.', 'loi'); }
+  if (!c) { localStorage.setItem('tf-nguong', v); toast(`Đã đặt mức chung ${vnd(v)} mỗi đêm.`, 'tot'); return veLai(); }
+  const m = nguongRieng(), id = ma.replace(/\W/g, ''); if (s) m[ma] = v; else delete m[ma];
+  localStorage.setItem('tf-nguong-can', JSON.stringify(m)); o.value = s ? vnd(v).slice(0, -1) : '';
+  const t = $('#ng-' + id), l = $('#lg-' + id); if (t) t.textContent = chuNguong(c); if (l) l.innerHTML = veNhacGia(timPhong().ds.find(x => x.c.ma === ma));
+  toast(s ? `${c.ten}: mức chênh ${vnd(v)} mỗi đêm.` : `${c.ten} dùng mức chung ${vnd(nguongChung())}.`, 'tot');
+}
+const chuTong = c => { const v = tongBao(c); return v ? vnd(v) : ''; };
+function goGiaTP(ma, o) {
+  giaTP[ma] = o.value; const id = ma.replace(/\W/g, ''), l = $('#lg-' + id), t = $('#tg-' + id), c = timCan(ma);
+  if (t) t.value = chuTong(c); if (l) l.innerHTML = veNhacGia(timPhong().ds.find(x => x.c.ma === ma));
+}
+// So giá báo khách với giá lịch: 'thap' là dưới lịch, 'hoa' là bán giúp mà không có lời, 'cao' là vượt mức chênh cho phép
+function soGia(x) {
+  const v = tongBao(x.c), n = x.tt.length; if (!v || !x.tong) return '';
+  if (v < x.tong) return 'thap';
+  if (v === x.tong) return laNhaMiChi(x.c) ? '' : 'hoa';
+  return v - x.tong > nguongTP(x.c) * n ? 'cao' : '';
+}
+function veNhacGia(x) {
+  if (!x) return ''; const s = giaGo(x.c).trim(), v = tongBao(x.c), n = x.tt.length, nha = laNhaMiChi(x.c), ten = nha ? 'giá lịch' : 'giá thu về';
+  const mo = t => `<p class="mo nho">${t}</p>`;
+  if (!s) return mo('Để trống thì tin ghi "em báo mình ngay ạ".');
+  if (!v) return `<p class="luuy">Chưa rõ, gõ kiểu 2.500.000 hoặc 2tr5.</p>`;
+  if (!x.tong) return `<p class="luuy">Lịch chưa có giá nên app không so được, anh hỏi lại chủ nhà.</p>`;
+  const lech = Math.abs(v - x.tong), chu = n > 1 ? `${vnd(Math.round(lech / n))} mỗi đêm, ${vnd(lech)} cả ${n} đêm` : vnd(lech), loai = soGia(x);
+  if (loai === 'thap') return `<p class="baoloi" style="margin-top:8px"><b>Đang báo thấp hơn ${ten}</b> ${chu}. Anh kiểm tra lại trước khi gửi.</p>`;
+  if (loai === 'hoa') return `<p class="luuy">Bằng đúng giá thu về, chưa có lời.</p>`;
+  if (loai === 'cao') return `<p class="luuy"><b>Cao hơn ${ten}</b> ${chu}. Vượt mức cho phép ${vnd(nguongTP(x.c))} mỗi đêm.</p>`;
+  return mo(lech ? `Cao hơn ${ten} ${chu}, trong mức cho phép.` : 'Đúng giá lịch.');
 }
 
 // ====================== VẼ ======================
 function theTP(x) {
   const c = x.c, nha = laNhaMiChi(c), dt = (String(c.lienHe || '').match(/(\+?84|0)[\d\s.\-]{8,13}/) || [''])[0].replace(/\D/g, '').replace(/^84/, '0'), id = c.ma.replace(/\W/g, '');
-  if (nha && giaTP[c.ma] === undefined && x.tong) giaTP[c.ma] = vnd(x.tong).slice(0, -1);
+  if (nha && giaTP[c.ma] === undefined && x.tong) giaTP[c.ma] = vnd(x.tb).slice(0, -1);
   const lk = (u, t) => /^https?:/.test(u || '') ? `<a class="nut" href="${h(u)}" target="_blank" rel="noopener">${t}</a>` : '';
   const wc = (c.wcRieng || 0) + (c.wcChung || 0);
   return `<div class="canban"><div class="dongten"><b>${h(c.ten)}</b><span class="ma">${h(c.ma)}</span><span class="badge ${x.du ? 'duyet' : ''}">${x.du ? 'Trống trọn' : `Trống ${x.trong}/${x.tt.length} đêm`}</span></div>
@@ -223,7 +258,8 @@ function theTP(x) {
     ${(c.tags || []).length ? `<p class="mo nho">${h(c.tags.join(', '))}</p>` : ''}${x.vua ? '' : `<p class="luuy">${c.soPhong} phòng, không vừa mức ${chuPhongTP(tp.khach)} cho ${tp.khach} khách.</p>`}
     ${x.du && x.tt.length > 1 ? '' : `<ul class="dems">${demTP().map((k, i) => { const d = tuIso(k); return `<li class="${x.tt[i]}"><small>${THU[d.getDay()]}</small><b>${dm(d)}</b><span>${TEN_DEM[x.tt[i]]}</span></li>`; }).join('')}</ul>`}
     <p class="nho">${x.du ? `${nha ? 'Giá lịch' : 'Giá thu về, chỉ xem nội bộ'}: <b>${x.tong ? tien(x.tong) : 'chưa có, hỏi chủ nhà'}</b>${x.tong && x.tt.length > 1 ? ` (${tien(x.tb)}/đêm)` : ''}` : ''}</p>
-    ${x.du ? `<label class="tr" style="margin-top:8px">Giá báo khách cho cả ${x.tt.length} đêm<input type="text" inputmode="text" autocomplete="off" value="${h(giaGo(c))}" placeholder="vd: 2tr5" oninput="goGiaTP('${h(c.ma)}',this)"></label><p class="mo nho" id="lg-${id}">${nhacGia(x)}</p>
+    ${x.du ? `${x.giaKhac ? `<p class="mo nho">Giá các đêm khác nhau: ${x.giaKhac}</p>` : ''}<div class="oxn" style="margin-top:8px"><label class="tr${x.tt.length > 1 ? '' : ' ca'}">Giá báo khách 1 đêm<input type="text" inputmode="text" autocomplete="off" value="${h(giaGo(c))}" placeholder="vd: 2tr5" oninput="goGiaTP('${h(c.ma)}',this)"></label>${x.tt.length > 1 ? `<label class="tr">Tổng ${x.tt.length} đêm (tự nhân)<input type="text" id="tg-${id}" value="${chuTong(c)}" placeholder="tự tính" readonly tabindex="-1" style="background:var(--nen);font-weight:600"></label>` : ''}</div><div id="lg-${id}" aria-live="polite">${veNhacGia(x)}</div>
+    <details><summary id="ng-${id}">${chuNguong(c)}</summary><label class="tr" style="margin:4px 0 8px">Báo cao hơn giá lịch quá mức này thì app cảnh báo<input type="text" value="${nguongRieng()[c.ma] === undefined ? '' : vnd(nguongRieng()[c.ma]).slice(0, -1)}" placeholder="vd: 300k, để trống thì theo mức chung" onchange="datNguong(this,'${h(c.ma)}')"></label></details>
     <label class="chonxn"><input type="checkbox" ${chonTP.includes(c.ma) ? 'checked' : ''} onchange="chonGui('${h(c.ma)}',this.checked)">Chọn để gửi chung một tin</label>
     <div class="hang"><button class="nut chinh" onclick="guiTin('${h(c.ma)}')">Gửi thông tin căn</button>${c.anh ? `${nutAnh(c)}` : ''}</div>` : ''}
     <details><summary>Thông tin nội bộ</summary><div class="nho" style="overflow-wrap:anywhere">${[['Chủ nhà', c.host], ['Liên hệ', c.lienHe], ['Địa chỉ', c.diaChi], ['Ưu điểm', c.uuDiem], ['Nhược điểm', c.nhuocDiem], ['Chỗ đậu xe', c.ghiChuXe]].filter(y => y[1]).map(([t, v]) => `<p style="padding:3px 0"><span class="mo">${t}:</span> ${h(v)}</p>`).join('')}</div>
@@ -271,6 +307,7 @@ function veTimPhong() {
   return `${chuyen}${o}${tp.ns.trim() && !kq.ns ? '<p class="luuy">Ngân sách chưa rõ nên chưa lọc, gõ kiểu 2tr hoặc 1.500.000.</p>' : ''}${tp.den < hn ? '<p class="luuy">Ngày nhận đã qua, anh xem lại.</p>' : ''}
     <h3>${du ? `${du} căn trống trọn ${dem.length} đêm` : 'Không có căn vừa ý trống trọn'}</h3><p class="mo nho">${dm(tuIso(tp.den))} đến ${dm(tuIso(tp.di))}, ${tp.khach} khách, ${chuPhongTP(tp.khach)}.${boQua ? ` Đã bỏ ${boQua}.` : ''}</p>${lay}
     ${du ? `<div class="hang" style="margin-top:12px"><button class="nut" id="nutChepDS" onclick="chepDS()">${chuChepDS()}</button></div>` : ''}<div id="khoiTaiSan">${veTaiSan()}</div>
+    ${du ? `<details><summary>Mức chênh chung: ${vnd(nguongChung())} mỗi đêm</summary><label class="tr" style="margin:4px 0 8px">Dùng cho căn chưa đặt mức riêng<input type="text" value="${vnd(nguongChung()).slice(0, -1)}" onchange="datNguong(this)"></label></details>` : ''}
     ${the || '<p class="mo" style="margin-top:12px">Thử đổi ngày, bỏ bớt điều kiện, hoặc bật hiện cả căn trống một phần trong Lọc thêm.</p>'}
     ${kq.khac ? `<button class="nut" style="margin-top:12px" onclick="datTP('khac',${!tp.khac})">${tp.khac ? 'Ẩn' : 'Xem thêm'} ${kq.khac} căn ít hoặc nhiều phòng hơn</button>` : ''}
     ${kq.chuaRo.length ? `<details><summary>${kq.chuaRo.length} căn chưa rõ lịch các ngày này, nên hỏi chủ nhà</summary>${kq.chuaRo.map(c => `<p class="nho" style="padding:4px 0">${h(c.ten)} <span class="ma">${h(c.ma)}</span></p>`).join('')}</details>` : ''}`;
