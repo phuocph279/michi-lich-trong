@@ -56,34 +56,130 @@ const giaChu = c => { const v = docTien(giaGo(c)); return v ? `${vnd(v)} / ${dem
 const ngayChu = () => { const n = demTP().length; return `${dm(tuIso(tp.den))} đến ${ngayDu(tp.di)} (${n} đêm, ${tp.khach} khách)`; };
 function tinMotCan(c) {
   const tuDong = () => { const wc = (c.wcRieng || 0) + (c.wcChung || 0); return [`🏡 ${c.ten}`, [c.soPhong ? `${c.soPhong} phòng ngủ` : '', wc ? `${wc} WC` : ''].filter(Boolean).join(', '), sucChuaChu(c), (c.tags || []).join(', '), c.km != null ? `Cách chợ Đà Lạt ${c.km} km` : ''].filter(Boolean).join('\n'); };
-  let than = sachChoKhach(c, c.noiDung) || tuDong();
+  let than = sachChoKhach(c, c.noiDung).split('\n').filter(l => !/(?:drive|photos)\.google|photos\.app\.goo/i.test(l)).join('\n').trim() || tuDong();
   if (!than.toLowerCase().includes(c.ten.toLowerCase())) than = `🏡 ${c.ten}\n${than}`;
-  return `${than}\n\n📅 ${ngayChu()}\n💰 Giá: ${giaChu(c)}${c.anh ? `\n📷 Ảnh và video: ${c.anh}` : ''}`;
+  return `Mã căn: ${c.ma}\n${than}\n\n📅 ${ngayChu()}\n💰 Giá: ${giaChu(c)}`;
 }
 function tinDanhSach(ds) {
   return `🏡 MiChi còn trống ${ngayChu()}:\n` + ds.map(({ c }) => `\n• ${c.ten}${[c.soPhong ? c.soPhong + ' phòng' : '', c.sucChua ? 'tối đa ' + c.sucChua + ' khách' : '', c.km != null ? 'cách chợ ' + c.km + ' km' : ''].filter(Boolean).map(t => ', ' + t).join('')}${(c.tags || []).length ? '\n   ✨ ' + c.tags.join(', ') : ''}\n   💰 Giá: ${giaChu(c)}${c.anh ? '\n   📷 ' + c.anh : ''}`).join('\n');
 }
 function giaSai(ds) { const x = ds.find(({ c }) => giaGo(c).trim() && !docTien(giaGo(c))); if (x) toast(`Giá báo khách của ${x.c.ten} chưa rõ, gõ kiểu 2.500.000 hoặc 2tr5.`, 'loi'); return !!x; }
 const baoChep = async (t, loi) => toast(await chep(t) ? loi : 'Máy không cho chép, thử lại.', '');
-function chepTP(ma) { const c = timCan(ma); if (!giaSai([{ c }])) baoChep(tinMotCan(c), docTien(giaGo(c)) ? 'Đã chép. Dán vào Zalo hoặc Messenger gửi khách.' : 'Đã chép, tin chưa có giá. Anh gõ giá báo khách nếu muốn kèm.'); }
+// Mở bảng chia sẻ của điện thoại để chọn Zalo, Messenger; luôn chép sẵn vì có app không nhận chữ từ bảng chia sẻ
+async function guiTin(ma) {
+  const c = timCan(ma); if (giaSai([{ c }])) return;
+  const t = tinMotCan(c), nhac = docTien(giaGo(c)) ? '' : ' Tin chưa có giá.';
+  if (!navigator.share || !matchMedia('(pointer: coarse)').matches) return baoChep(t, `Đã chép. Dán vào Zalo hoặc Messenger gửi khách.${nhac}`);
+  navigator.clipboard?.writeText(t).catch(() => { });
+  try { await navigator.share({ text: t }); toast(`Tin cũng đã chép sẵn, app nào chưa hiện chữ thì dán vào.${nhac}`, ''); }
+  catch (e) { if (e.name !== 'AbortError') baoChep(t, `Đã chép. Dán vào Zalo hoặc Messenger gửi khách.${nhac}`); }
+}
 const dsGui = () => { const d = timPhong().hien.filter(x => x.du), c = d.filter(x => chonTP.includes(x.c.ma)); return c.length ? c : d; };
 function chepDS() { const ds = dsGui(); if (!ds.length) return toast('Chưa có căn nào trống trọn để chép.', 'loi'); if (!giaSai(ds)) baoChep(tinDanhSach(ds), `Đã chép ${ds.length} căn. Dán vào Zalo hoặc Messenger gửi khách.`); }
-// Bấm lần 1 tải ảnh, bấm lần 2 mở bảng chia sẻ của điện thoại
+// Poster và video trong thư mục Poster của căn. Lần đầu tải về và lưu sẵn trên máy, các lần sau mở bảng chia sẻ ngay (iPhone chỉ cho mở khi vừa bấm).
+const VIDEO_TOI_DA = 100e6; // tổng video mỗi căn, nặng hơn thì điện thoại và Zalo khó tải
+const demTep = a => [a.filter(f => f.type.startsWith('image/')).length, a.filter(f => f.type.startsWith('video/')).length];
+const chuTep = a => { const [n, v] = demTep(a); return [n ? n + ' ảnh' : '', v ? v + ' video' : ''].filter(Boolean).join(', '); };
+const chuNutAnh = (ma, a) => Array.isArray(a) ? `Bấm để gửi ${chuTep(a)}` : a ? a : soTep()[ma] ? `Gửi ${chuTep(soTep()[ma].tep.map(t => ({ type: t.mime })))}` : 'Gửi Hình ảnh/Video';
+function tienDoAnh(ma, chu) { anhTP[ma] = chu; const o = $('#na-' + ma.replace(/\W/g, '')); if (o) o.textContent = chu; }
+const tuB64 = b => Uint8Array.from(atob(b), k => k.charCodeAt(0));
+async function goiAnh(q) {
+  const d = await (await fetch(`${caiDat.gatewayUrl}?api=1&key=${encodeURIComponent(caiDat.gatewayKey)}&${q}`)).json();
+  if (d.loiMa) throw new Error('mã nhóm chưa đúng'); if (d.loiHeThong) throw new Error(d.loiHeThong); return d;
+}
+// Tải một video theo từng khúc, ba khúc một lượt, khúc nào hỏng thì thử lại một lần
+async function taiVideo(v, them) {
+  const khuc = [], cho = []; for (let tu = 0; tu < v.nang; tu += v.khuc) cho.push(tu);
+  const lam = async () => { while (cho.length) { const tu = cho.shift(), q = `tep=${encodeURIComponent(v.id)}&tu=${tu}`; let d; try { d = await goiAnh(q); } catch (e) { d = await goiAnh(q); } const u = tuB64(d.b64); if (u.length !== Math.min(v.khuc, v.nang - tu)) throw new Error('video tải thiếu'); khuc[tu / v.khuc] = u; them(u.length); } };
+  await Promise.all([lam(), lam(), lam()]);
+  return new File(khuc, v.ten, { type: v.mime });
+}
+async function chiaSeAnh(c, a) {
+  if (!navigator.canShare || !navigator.canShare({ files: a })) { toast('Máy này không gửi thẳng được, em mở thư mục ảnh.', ''); return void window.open(c.anh, '_blank', 'noopener'); }
+  try { await navigator.share({ files: a }); } catch (e) { if (e.name !== 'AbortError') toast('Chưa mở được bảng chia sẻ, anh bấm lại nút.', 'loi'); }
+}
+// Sổ các căn đã lưu trên máy: { mã căn: { link thư mục, dấu nhận bản mới, danh sách tệp } }. Tệp nằm trong bộ nhớ riêng của app.
+const KHO_TEP = 'michi-tep', duongTep = (ma, i) => `./luu-tep/${encodeURIComponent(ma)}/${i}`;
+let soTepNho = null, taiSan = null;
+const soTep = () => { if (!soTepNho) try { soTepNho = JSON.parse(localStorage.getItem('tf-tep')) || {}; } catch (e) { soTepNho = {}; } return soTepNho; };
+const ghiSoTep = () => { try { localStorage.setItem('tf-tep', JSON.stringify(soTep())); } catch (e) { } };
+const dauTep = d => [...(d.anh || []), ...(d.video || [])].map(x => `${x.id}@${x.sua}`).sort().join('|');
+async function xoaTep(ma) {
+  const x = soTep()[ma]; delete soTep()[ma]; ghiSoTep(); if (!x || !window.caches) return;
+  try { const k = await caches.open(KHO_TEP); await Promise.all(x.tep.map((_, i) => k.delete(duongTep(ma, i)))); } catch (e) { }
+}
+async function luuTep(c, dau, tep) {
+  if (!window.caches) return false; await xoaTep(c.ma);
+  try {
+    const k = await caches.open(KHO_TEP); for (let i = 0; i < tep.length; i++) await k.put(duongTep(c.ma, i), new Response(tep[i], { headers: { 'Content-Type': tep[i].type } }));
+    soTep()[c.ma] = { link: c.anh, dau, tep: tep.map(f => ({ ten: f.name, mime: f.type, nang: f.size })) }; ghiSoTep(); return true;
+  } catch (e) { try { const k = await caches.open(KHO_TEP); await Promise.all(tep.map((_, i) => k.delete(duongTep(c.ma, i)))); } catch (e2) { } return false; }
+}
+// Đọc lại tệp đã lưu; máy tự dọn mất tệp nào thì coi như chưa lưu
+async function docTep(c) {
+  const x = soTep()[c.ma]; if (!x) return null;
+  try {
+    if (x.link !== c.anh) throw 0; const k = await caches.open(KHO_TEP);
+    return await Promise.all(x.tep.map(async (t, i) => { const r = await k.match(duongTep(c.ma, i)); if (!r) throw 0; const b = await r.blob(); if (b.size !== t.nang) throw 0; return new File([b], t.ten, { type: t.mime }); }));
+  } catch (e) { await xoaTep(c.ma); return null; }
+}
+// Tải poster và video của một căn rồi lưu lên máy. Trả { tep, nhac, luu }
+async function taiCan(ma) {
+  const c = timCan(ma), d = await goiAnh('poster=' + encodeURIComponent(c.anh));
+  const tep = (d.anh || []).map(x => new File([tuB64(x.b64)], x.ten, { type: x.mime })), lay = [], bo = [];
+  let tong = 0; for (const v of [...(d.video || [])].sort((x, y) => x.nang - y.nang)) if (tong + v.nang <= VIDEO_TOI_DA) { tong += v.nang; lay.push(v); } else bo.push(v);
+  let da = 0, hong = 0;
+  for (const v of lay) { const truoc = da; try { tep.push(await taiVideo(v, n => { da += n; tienDoAnh(ma, `Đang tải video ${Math.floor(da / tong * 100)}%`); })); } catch (e) { hong++; da = truoc + v.nang; } }
+  if (!tep.length) throw new Error(hong ? 'video tải không xong, anh thử lại' : bo.length ? 'video quá nặng, anh mở thư mục ảnh' : d.loi || 'thư mục Poster chưa có ảnh hay video');
+  const luu = !hong && await luuTep(c, dauTep(d), tep);
+  return { tep, luu, nhac: [hong ? `${hong} video tải không xong` : '', bo.length ? `bỏ ${bo.length} video quá nặng (${bo.map(v => Math.round(v.nang / 1e6) + ' MB').join(', ')})` : '', d.laPoster === false ? 'thư mục Poster trống nên lấy ảnh ở ' + d.thuMuc : '', !luu && !hong ? 'máy không lưu sẵn được, lần sau phải tải lại' : ''].filter(Boolean).join('; ') };
+}
+// Hỏi nhẹ Google xem thư mục có đổi không; đổi thì bỏ bản cũ để lần bấm sau tải bản mới
+async function xemBanMoi(c) {
+  const x = soTep()[c.ma]; if (!x) return false;
+  try { const d = await goiAnh('ds=1&poster=' + encodeURIComponent(c.anh)); if (dauTep(d) === x.dau || soTep()[c.ma] !== x) return false; } catch (e) { return false; }
+  await xoaTep(c.ma); delete anhTP[c.ma]; return true;
+}
 async function anhCan(ma) {
   const c = timCan(ma), a = anhTP[ma];
-  if (a === 'tai') return;
-  if (a) {
-    if (!navigator.canShare || !navigator.canShare({ files: a })) { toast('Máy này không gửi ảnh thẳng được, em mở thư mục ảnh.', ''); return void window.open(c.anh, '_blank', 'noopener'); }
-    try { await navigator.share({ files: a, title: c.ten }); } catch (e) { } return;
+  if (typeof a === 'string') return;
+  const san = a || await docTep(c);
+  if (san) {
+    anhTP[ma] = san; const moi = xemBanMoi(c); await chiaSeAnh(c, san);
+    if (await moi) { toast(`${c.ten} vừa có poster hoặc video mới. Bấm lại nút để tải bản mới.`, ''); veTPNen(); }
+    return;
   }
-  anhTP[ma] = 'tai'; veLaiNen();
+  tienDoAnh(ma, 'Đang tải…');
   try {
-    const d = await (await fetch(`${caiDat.gatewayUrl}?api=1&key=${encodeURIComponent(caiDat.gatewayKey)}&anh=${encodeURIComponent(c.anh)}`)).json();
-    if (!d.anh || !d.anh.length) throw new Error(d.loi || d.loiHeThong || 'thư mục chưa có ảnh');
-    anhTP[ma] = d.anh.map(x => new File([Uint8Array.from(atob(x.b64), k => k.charCodeAt(0))], x.ten, { type: x.mime }));
-    toast('Ảnh đã sẵn sàng, bấm lại nút để chọn Zalo.', 'tot');
-  } catch (e) { delete anhTP[ma]; toast('Không tải được ảnh: ' + e.message, 'loi'); }
-  veLaiNen();
+    const x = await taiCan(ma); anhTP[ma] = x.tep;
+    toast(`Đã tải ${chuTep(x.tep)}. Bấm lại nút để chọn Zalo.${x.nhac ? ' Lưu ý: ' + x.nhac + '.' : ''}`, 'tot');
+  } catch (e) { delete anhTP[ma]; toast('Không tải được: ' + e.message, 'loi'); }
+  veTPNen();
+}
+const veTPNen = () => { if (man === 'linh' && tabLinh === 'tim') veLaiNen(); };
+// Tải sẵn nhiều căn khi có Wi-Fi, từng căn một; căn đã lưu và chưa đổi thì bỏ qua
+async function taiSanDS(ds) {
+  if (taiSan) { taiSan.dung = true; return; }
+  const viec = taiSan = { dung: false, i: 0, n: ds.length }; let xong = 0, hong = [], khoa = null; veTPNen();
+  try { navigator.storage?.persist?.(); khoa = await navigator.wakeLock?.request('screen'); } catch (e) { }
+  for (const ma of ds) {
+    if (viec.dung) break; viec.i++; const c = timCan(ma), o = $('#nutTaiSan'); if (o) o.textContent = chuTaiSan();
+    if (!c || typeof anhTP[ma] === 'string') continue;
+    await xemBanMoi(c); if (await docTep(c)) { xong++; continue; }
+    tienDoAnh(ma, 'Đang tải…');
+    try { const x = await taiCan(ma); if (x.luu) xong++; else hong.push(c.ten); } catch (e) { hong.push(c.ten); }
+    delete anhTP[ma]; veTPNen();
+  }
+  try { khoa?.release(); } catch (e) { }
+  taiSan = null; toast(`Đã lưu sẵn ${xong}/${ds.length} căn.${viec.dung ? ' Anh đã dừng giữa chừng.' : ''}${hong.length ? ' Chưa lưu được: ' + hong.join(', ') + '.' : ''}`, hong.length ? 'loi' : 'tot'); veTPNen();
+}
+const chuTaiSan = () => `Đang tải căn ${taiSan.i}/${taiSan.n}, bấm để dừng`;
+async function xoaHetTep() { soTepNho = {}; ghiSoTep(); anhTP = {}; try { await caches.delete(KHO_TEP); } catch (e) { } toast('Đã xóa ảnh và video lưu trên máy.', ''); veTPNen(); }
+function veTaiSan() {
+  if (!window.caches) return '';
+  const co = kho.cans.filter(c => c.anh), da = co.filter(c => soTep()[c.ma]), mb = Math.round(Object.values(soTep()).flatMap(x => x.tep).reduce((a, t) => a + t.nang, 0) / 1e6), chon = chonTP.filter(m => co.some(c => c.ma === m));
+  return `<details ${taiSan ? 'open' : ''}><summary>Ảnh, video lưu sẵn: ${da.length}/${co.length} căn</summary><p class="mo nho">Tải sẵn khi có Wi-Fi để lúc gửi khỏi chờ. Giữ app mở trong lúc tải. Đang chiếm ${mb} MB trên máy này.</p>
+    <div class="hang" style="margin:8px 0">${taiSan ? `<button class="nut" id="nutTaiSan" onclick="taiSanDS([])">${chuTaiSan()}</button>` : `${chon.length ? `<button class="nut" onclick="taiSanDS(${h(JSON.stringify(chon))})">Tải sẵn ${chon.length} căn đã chọn</button>` : ''}<button class="nut" onclick="taiSanDS(kho.cans.filter(c=>c.anh).map(c=>c.ma))">Tải sẵn tất cả ${co.length} căn</button>${da.length ? '<button class="nut" onclick="xoaHetTep()">Xóa khỏi máy</button>' : ''}`}</div></details>`;
 }
 
 // ====================== THAO TÁC ======================
@@ -98,7 +194,7 @@ function datTP(k, v) {
 function ngayNhanh(den, n) { tp.di = iso(congNgay(tuIso(den), n)); datTP('den', den); }
 function tagTP(i) { const t = tagsTP()[i]; tp.tags = tp.tags.includes(t) ? tp.tags.filter(x => x !== t) : [...tp.tags, t]; veLai(); }
 const tagsTP = () => [...new Set(kho.cans.flatMap(c => c.tags || []))].sort((a, b) => a.localeCompare(b, 'vi'));
-function chonGui(ma, on) { chonTP = chonTP.filter(x => x !== ma); if (on) chonTP.push(ma); const o = $('#nutChepDS'); if (o) o.textContent = chuChepDS(); }
+function chonGui(ma, on) { chonTP = chonTP.filter(x => x !== ma); if (on) chonTP.push(ma); const o = $('#nutChepDS'); if (o) o.textContent = chuChepDS(); const v = $('#khoiTaiSan'); if (v) v.innerHTML = veTaiSan(); }
 const chuChepDS = () => { const n = dsGui().length; return chonTP.length ? `Chép tin ${n} căn đã chọn` : `Chép tin cả ${n} căn`; };
 function goGiaTP(ma, o) { giaTP[ma] = o.value; const l = $('#lg-' + ma.replace(/\W/g, '')); if (l) l.textContent = nhacGia(timPhong().ds.find(x => x.c.ma === ma)); }
 function nhacGia(x) {
@@ -122,7 +218,7 @@ function theTP(x) {
     <p class="nho">${x.du ? `${nha ? 'Giá lịch' : 'Giá thu về, chỉ xem nội bộ'}: <b>${x.tong ? tien(x.tong) : 'chưa có, hỏi chủ nhà'}</b>${x.tong && x.tt.length > 1 ? ` (${tien(x.tb)}/đêm)` : ''}` : ''}</p>
     ${x.du ? `<label class="tr" style="margin-top:8px">Giá báo khách cho cả ${x.tt.length} đêm<input type="text" inputmode="text" autocomplete="off" value="${h(giaGo(c))}" placeholder="vd: 2tr5" oninput="goGiaTP('${h(c.ma)}',this)"></label><p class="mo nho" id="lg-${id}">${nhacGia(x)}</p>
     <label class="chonxn"><input type="checkbox" ${chonTP.includes(c.ma) ? 'checked' : ''} onchange="chonGui('${h(c.ma)}',this.checked)">Chọn để gửi chung một tin</label>
-    <div class="hang"><button class="nut chinh" onclick="chepTP('${h(c.ma)}')">Chép tin căn này</button>${c.anh ? `<button class="nut" onclick="anhCan('${h(c.ma)}')">${a === 'tai' ? 'Đang tải ảnh' : a ? `Gửi ${a.length} ảnh` : 'Lấy ảnh gửi'}</button>` : ''}</div>` : ''}
+    <div class="hang"><button class="nut chinh" onclick="guiTin('${h(c.ma)}')">Gửi thông tin căn</button>${c.anh ? `<button class="nut" id="na-${id}" onclick="anhCan('${h(c.ma)}')">${h(chuNutAnh(c.ma, a))}</button>` : ''}</div>` : ''}
     <details><summary>Thông tin nội bộ</summary><div class="nho" style="overflow-wrap:anywhere">${[['Chủ nhà', c.host], ['Liên hệ', c.lienHe], ['Địa chỉ', c.diaChi], ['Ưu điểm', c.uuDiem], ['Nhược điểm', c.nhuocDiem], ['Chỗ đậu xe', c.ghiChuXe]].filter(y => y[1]).map(([t, v]) => `<p style="padding:3px 0"><span class="mo">${t}:</span> ${h(v)}</p>`).join('')}</div>
       <div class="hang" style="margin:8px 0">${dt.length >= 9 ? `<a class="nut" href="tel:${dt}">Gọi chủ nhà</a><a class="nut" href="https://zalo.me/${dt}" target="_blank" rel="noopener">Zalo chủ nhà</a>` : ''}${lk(c.linkLich, 'Lịch gốc')}${lk(c.anh, 'Thư mục ảnh')}${lk(c.maps, 'Bản đồ')}</div></details></div>`;
 }
@@ -167,7 +263,7 @@ function veTimPhong() {
   const boQua = [kq.chat ? `${kq.chat} căn không đủ chỗ` : '', kq.vuotNS ? `${kq.vuotNS} căn quá ngân sách` : ''].filter(Boolean).join(', ');
   return `${chuyen}${o}${tp.ns.trim() && !kq.ns ? '<p class="luuy">Ngân sách chưa rõ nên chưa lọc, gõ kiểu 2tr hoặc 1.500.000.</p>' : ''}${tp.den < hn ? '<p class="luuy">Ngày nhận đã qua, anh xem lại.</p>' : ''}
     <h3>${du ? `${du} căn trống trọn ${dem.length} đêm` : 'Không có căn vừa ý trống trọn'}</h3><p class="mo nho">${dm(tuIso(tp.den))} đến ${dm(tuIso(tp.di))}, ${tp.khach} khách, ${chuPhongTP(tp.khach)}.${boQua ? ` Đã bỏ ${boQua}.` : ''}</p>${lay}
-    ${du ? `<div class="hang" style="margin-top:12px"><button class="nut" id="nutChepDS" onclick="chepDS()">${chuChepDS()}</button></div>` : ''}
+    ${du ? `<div class="hang" style="margin-top:12px"><button class="nut" id="nutChepDS" onclick="chepDS()">${chuChepDS()}</button></div>` : ''}<div id="khoiTaiSan">${veTaiSan()}</div>
     ${the || '<p class="mo" style="margin-top:12px">Thử đổi ngày, bỏ bớt điều kiện, hoặc bật hiện cả căn trống một phần trong Lọc thêm.</p>'}
     ${kq.khac ? `<button class="nut" style="margin-top:12px" onclick="datTP('khac',${!tp.khac})">${tp.khac ? 'Ẩn' : 'Xem thêm'} ${kq.khac} căn ít hoặc nhiều phòng hơn</button>` : ''}
     ${kq.chuaRo.length ? `<details><summary>${kq.chuaRo.length} căn chưa rõ lịch các ngày này, nên hỏi chủ nhà</summary>${kq.chuaRo.map(c => `<p class="nho" style="padding:4px 0">${h(c.ten)} <span class="ma">${h(c.ma)}</span></p>`).join('')}</details>` : ''}`;
