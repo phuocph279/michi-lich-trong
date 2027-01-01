@@ -67,8 +67,8 @@ function veBooking() {
   if (bkForm) return veFormBK();
   const dau = `<div class="hang"><button class="nut chinh" onclick="moDonBK(0)" ${bk ? '' : 'disabled'}>Thêm đơn</button><button class="nut" onclick="taiBK()" ${bkDang ? 'disabled' : ''}>${bkDang ? 'Đang tải…' : 'Tải lại'}</button>${bkLuc ? `<span class="mo nho">Lúc ${pad(bkLuc.getHours())}:${pad(bkLuc.getMinutes())}</span>` : ''}</div>${bkLoi ? `<p class="baoloi" style="margin-top:12px">${h(bkLoi)}</p>` : ''}`;
   if (!bk) return dau + (bkDang ? '<p class="mo" style="margin-top:20px">Đang mở sổ, chờ vài giây.</p>' : '');
-  const ds = locBK(bkLoc), kin = bkLoc === 'thieu' ? demChuaCoDon() : [];
-  return `${dau}<div class="loc" style="margin:14px 0 6px">${LOC_BK.map(([k, t]) => `<button class="${bkLoc === k ? 'on' : ''}" aria-pressed="${bkLoc === k}" onclick="bkLoc='${k}';veLai()">${t} (${locBK(k).length})</button>`).join('')}</div>
+  const dan = veDanDB(), ds = locBK(bkLoc), kin = bkLoc === 'thieu' ? demChuaCoDon() : [];
+  return `${dan}${dau}<div class="loc" style="margin:14px 0 6px">${LOC_BK.map(([k, t]) => `<button class="${bkLoc === k ? 'on' : ''}" aria-pressed="${bkLoc === k}" onclick="bkLoc='${k}';veLai()">${t} (${locBK(k).length})</button>`).join('')}</div>
     ${bkLoc === 'cu' ? '<p class="mo nho">Đơn trả phòng trước 1/1/2027, chỉ để tra cứu. Các phòng không tính và không nhắc các đơn này.</p>' : ''}
     ${bkLoc === 'no' && ds.length ? `<p class="mo nho">Tổng còn nợ theo sổ: ${vnd(ds.reduce((a, d) => a + d.no, 0))}. Đơn chưa ghi cọc vẫn bị tính là nợ đủ.</p>` : ''}
     ${kin.map(x => `<p class="luuy">${h(x.ten)}: lịch đã kín đêm ${x.dem.map(k => dm(tuIso(k))).join(', ')} nhưng sổ chưa có đơn.</p>`).join('')}
@@ -78,7 +78,7 @@ function veBooking() {
 // ====================== THÊM, SỬA ĐƠN ======================
 const donTrong = () => ({ dong: 0, dauVan: '', can: 'MiChi Cottage', ten: '', sdt: '', khach: '', den: '', di: '', gia: '', tongPhong: '', phuThu: '', coc: '', thuThem: '', traChu: '', phiKenh: '', nguon: '', trangThai: '', ghiChu: '' });
 function moDonBK(dong) {
-  const d = dong ? bk.ds.concat(bkCu).find(x => x.dong === dong) : null; bkTrung = null;
+  const d = dong ? bk.ds.concat(bkCu).find(x => x.dong === dong) : null; bkTrung = null; dbI = -1;
   bkForm = { ...donTrong(), ...(d || {}) };
   O_TIEN.forEach(k => { if (typeof bkForm[k] === 'number') bkForm[k] = bkForm[k].toLocaleString('vi-VN'); }); bkForm.khach = String(bkForm.khach);
   veLai(); scrollTo(0, 0);
@@ -87,6 +87,7 @@ function tinhBK(f) {
   const sai = [], so = {};
   O_TIEN.forEach(k => { const s = String(f[k]).trim(); so[k] = s ? docTien(s) : ''; if (so[k] === null) sai.push(`Ô tiền “${s}” chưa rõ, gõ kiểu 2.500.000, 2tr5 hoặc 500k.`); });
   if (f.khach.trim() && !/^\d+$/.test(f.khach.trim())) sai.push('Số khách chỉ ghi số.');
+  if (!f.can) sai.push('Chưa chọn căn.');
   if (!f.ten.trim()) sai.push('Chưa có tên khách.');
   if (!f.trangThai) sai.push('Chưa chọn trạng thái.');
   let dem = 0;
@@ -108,7 +109,7 @@ function veFormBK() {
   const o = (k, n, them = '') => `<label class="tr">${n}<input type="text" autocomplete="off" value="${h(f[k])}" oninput="suaBK('${k}',this.value)" ${them}></label>`;
   const ng = (k, n) => `<label class="tr">${n}<input type="date" value="${h(f[k])}" onchange="suaBK('${k}',this.value)"></label>`;
   const ch = (k, n, ds, trong) => `<label class="tr">${n}<select onchange="suaBK('${k}',this.value)">${trong ? `<option value="">${trong}</option>` : ''}${(f[k] && !ds.includes(f[k]) ? [f[k], ...ds] : ds).map(x => `<option ${f[k] === x ? 'selected' : ''}>${h(x)}</option>`).join('')}</select></label>`;
-  return `<h3 style="margin-top:0">${f.dong ? 'Sửa đơn' : 'Thêm đơn'}</h3><div class="oxn">${ch('can', 'Căn', c.can)}${ch('trangThai', 'Trạng thái', c.trangThai, 'Chọn')}
+  return `${veDocDB()}<h3 style="margin-top:0">${f.dong ? 'Sửa đơn' : 'Thêm đơn'}</h3><div class="oxn">${ch('can', 'Căn', c.can, f.can ? '' : 'Chọn')}${ch('trangThai', 'Trạng thái', c.trangThai, 'Chọn')}
     ${o('ten', 'Tên khách')}${o('sdt', 'Số điện thoại', 'inputmode="tel"')}${ng('den', 'Ngày nhận')}${ng('di', 'Ngày trả')}${o('khach', 'Số khách', 'inputmode="numeric"')}${ch('nguon', 'Nguồn khách', c.nguon, 'Chưa rõ')}
     ${o('gia', 'Giá mỗi đêm')}${o('tongPhong', 'Tổng phòng đã chốt')}${o('coc', 'Đã cọc')}${o('thuThem', 'Đã thu thêm ngoài cọc')}${o('phuThu', 'Phụ thu, dịch vụ')}${o('phiKenh', 'Phí kênh, hoa hồng')}
     <div class="ca">${o('traChu', 'Trả chủ nhà (chỉ căn đối tác)')}</div><div class="ca">${o('ghiChu', 'Ghi chú')}</div></div>
@@ -117,7 +118,7 @@ function veFormBK() {
 }
 function suaBK(k, v) { bkForm[k] = v; if (['can', 'den', 'di', 'trangThai'].includes(k)) bkTrung = null; veTomBK(); }
 function veTomBK() { const e = $('#xemBK'); if (e) e.innerHTML = xemFormBK(); }
-function dongFormBK() { bkForm = null; bkTrung = null; veLai(); scrollTo(0, 0); }
+function dongFormBK(daLuu = false) { xongDB(daLuu); bkForm = null; bkTrung = null; veLai(); scrollTo(0, 0); }
 async function luuBK(boQua) {
   const t = tinhBK(bkForm); if (t.sai.length || bkLuu) return;
   bkLuu = true; veTomBK();
@@ -126,14 +127,14 @@ async function luuBK(boQua) {
     const j = await goiBK(dong ? 'sua' : 'them', { don, dong, dauVan, boQuaTrung: boQua });
     if (j.trung) { bkTrung = j.trung; bkLuu = false; return veTomBK(); }
     if (bk) { const khac = x => x.dong !== j.don.dong; bk.ds = bk.ds.filter(khac); bkCu = bkCu.filter(khac); (donCuBK(j.don) ? bkCu : bk.ds).push(j.don); }
-    bkLuu = false; dongFormBK(); toast('Đã lưu vào sổ', 'tot');
+    bkLuu = false; dongFormBK(true); toast('Đã lưu vào sổ', 'tot');
   } catch (e) { bkLuu = false; if (maBK()) veTomBK(); else veLai(); toast(e.message, 'loi'); }
 }
 // Nối với màn soạn xác nhận: nhập một lần dùng cho cả hai
 function luuTuXN() {
   const t = tinhDon(don); if (!t.xong) return;
   const soKhach = /^\d+$/.test(don.khach.trim());
-  bkTrung = null; bkForm = { ...donTrong(), can: NHA_XN[don.ma].ten, ten: don.ten.trim(), sdt: don.sdt.trim(), khach: soKhach ? don.khach.trim() : '', den: don.den, di: don.di,
+  bkTrung = null; dbI = -1; bkForm = { ...donTrong(), can: NHA_XN[don.ma].ten, ten: don.ten.trim(), sdt: don.sdt.trim(), khach: soKhach ? don.khach.trim() : '', den: don.den, di: don.di,
     gia: t.gia !== null ? t.gia.toLocaleString('vi-VN') : '', tongPhong: t.gia === null ? t.tong.toLocaleString('vi-VN') : '', coc: t.coc.toLocaleString('vi-VN'), trangThai: t.coc ? 'Đã cọc' : 'Giữ chỗ',
     ghiChu: [soKhach ? '' : 'Khách: ' + don.khach.trim(), don.ghiChu.trim()].filter(Boolean).join('. ') };
   moBK(); scrollTo(0, 0);
@@ -141,5 +142,5 @@ function luuTuXN() {
 function soanTuBK() {
   const f = bkForm, t = tinhBK(f), ma = Object.keys(NHA_XN).find(m => NHA_XN[m].ten === f.can);
   don = { ...donMoi(ma), ten: f.ten, sdt: f.sdt, khach: f.khach, den: f.den, di: f.di, gia: f.tongPhong.trim() || t.so.phuThu ? '' : f.gia, tong: f.tongPhong.trim() || t.so.phuThu ? t.tong.toLocaleString('vi-VN') : '', coc: t.thu.toLocaleString('vi-VN') };
-  bkForm = null; tabLinh = 'xn'; veLai(); scrollTo(0, 0);
+  bkForm = null; dbI = -1; tabLinh = 'xn'; veLai(); scrollTo(0, 0);
 }
