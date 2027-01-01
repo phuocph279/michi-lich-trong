@@ -111,9 +111,9 @@ function veFormBK() {
   const ch = (k, n, ds, trong) => `<label class="tr">${n}<select onchange="suaBK('${k}',this.value)">${trong ? `<option value="">${trong}</option>` : ''}${(f[k] && !ds.includes(f[k]) ? [f[k], ...ds] : ds).map(x => `<option ${f[k] === x ? 'selected' : ''}>${h(x)}</option>`).join('')}</select></label>`;
   return `${veDocDB()}<h3 style="margin-top:0">${f.dong ? 'Sửa đơn' : 'Thêm đơn'}</h3><div class="oxn">${ch('can', 'Căn', c.can, f.can ? '' : 'Chọn')}${ch('trangThai', 'Trạng thái', c.trangThai, 'Chọn')}
     ${o('ten', 'Tên khách')}${o('sdt', 'Số điện thoại', 'inputmode="tel"')}${ng('den', 'Ngày nhận')}${ng('di', 'Ngày trả')}${o('khach', 'Số khách', 'inputmode="numeric"')}${ch('nguon', 'Nguồn khách', c.nguon, 'Chưa rõ')}
-    ${o('gia', 'Giá mỗi đêm')}${o('tongPhong', 'Tổng phòng đã chốt')}${o('coc', 'Đã cọc')}${o('thuThem', 'Đã thu thêm ngoài cọc')}${o('phuThu', 'Phụ thu, dịch vụ')}${o('phiKenh', 'Phí kênh, hoa hồng')}
+    ${o('gia', 'Giá mỗi đêm')}${o('tongPhong', 'Tổng tiền booking')}${o('coc', 'Đã cọc')}${o('thuThem', 'Đã thu thêm ngoài cọc')}${o('phuThu', 'Phụ thu, dịch vụ')}${o('phiKenh', 'Phí kênh, hoa hồng')}
     <div class="ca">${o('traChu', 'Trả chủ nhà (chỉ căn đối tác)')}</div><div class="ca">${o('ghiChu', 'Ghi chú')}</div></div>
-    <p class="mo nho" style="margin-top:8px">Có tổng phòng đã chốt thì sổ dùng số đó, không nhân giá với số đêm.</p>
+    <p class="mo nho" style="margin-top:8px">Có Tổng tiền booking thì sổ dùng số đó, không nhân giá với số đêm. Số này chưa gồm phụ thu; phụ thu ghi ở ô riêng, sổ tự cộng thêm.</p>
     <div id="xemBK">${xemFormBK()}</div>${f.dong && Object.values(NHA_XN).some(n => n.ten === f.can) ? '<button class="chinhto" style="margin-top:10px" onclick="soanTuBK()">Soạn tin xác nhận từ đơn này</button>' : ''}`;
 }
 function suaBK(k, v) { bkForm[k] = v; if (['can', 'den', 'di', 'trangThai'].includes(k)) bkTrung = null; veTomBK(); }

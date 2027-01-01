@@ -158,7 +158,7 @@ function tachDB(s) {
 }
 
 // ---------- Điền vào đơn ----------
-const TEN_O_DB = { can: 'Căn', ten: 'Tên', sdt: 'Số điện thoại', khach: 'Số khách', den: 'Ngày nhận', di: 'Ngày trả', gia: 'Giá mỗi đêm', tongPhong: 'Tổng phòng', phuThu: 'Phụ thu', coc: 'Đã cọc', thuThem: 'Đã thu thêm', traChu: 'Trả chủ nhà', phiKenh: 'Phí kênh', nguon: 'Nguồn khách', trangThai: 'Trạng thái', ghiChu: 'Ghi chú' };
+const TEN_O_DB = { can: 'Căn', ten: 'Tên', sdt: 'Số điện thoại', khach: 'Số khách', den: 'Ngày nhận', di: 'Ngày trả', gia: 'Giá mỗi đêm', tongPhong: 'Tổng tiền booking', phuThu: 'Phụ thu', coc: 'Đã cọc', thuThem: 'Đã thu thêm', traChu: 'Trả chủ nhà', phiKenh: 'Phí kênh', nguon: 'Nguồn khách', trangThai: 'Trạng thái', ghiChu: 'Ghi chú' };
 const chuODB = (k, v) => v === '' || v === undefined ? 'trống' : O_TIEN.includes(k) ? vnd(v) : k === 'den' || k === 'di' ? ngayDu(v) : String(v);
 function dienDB(x, d) {
   const { f, t } = x, moi = { ...donTrong(), can: '', ...(d || {}) }, hoi = [...x.hoi], co = k => f[k] !== undefined && f[k] !== '';
