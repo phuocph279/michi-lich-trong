@@ -1,15 +1,12 @@
 // Khung app chung: trang chủ, chờ duyệt, giao việc, các phòng. Phần fanpage nằm ở fanpage.js.
 const NGUOI = [
   { ten: 'Mai', vai: 'Trợ lý', hinh: 'mai', lam: 'Báo cáo, cảnh báo, kiểm tra các phòng', mo: true },
-  { ten: 'Khoa', vai: 'Marketing', hinh: 'khoa', lam: 'Fanpage, bài viết, thống kê', mo: true, giao: true },
+  { ten: 'Khoa', vai: 'Marketing', hinh: 'khoa', lam: 'Fanpage, bài viết, thống kê', mo: true, },
   { ten: 'Linh', vai: 'Sale', hinh: 'linh', lam: 'Tìm phòng, căn cần bán, xác nhận, booking, căn mới', mo: true },
   { ten: 'Minh', vai: 'Tài chính', hinh: 'minh', lam: 'Doanh thu, chi phí, lợi nhuận', mo: true },
   { ten: 'Thảo', vai: 'CSKH', hinh: 'thao', lam: 'Khách sắp đến, đang ở, sắp trả', mo: true }];
 const TAB = [['lich', 'Lịch đăng'], ['bai', 'Bài viết'], ['sale', 'Căn trống'], ['kho', 'Kho căn'], ['caidat', 'Cài đặt']];
-const GOI_Y = ['Viết 3 bài về MiChi Cottage', 'Viết 3 bài về MiChi Maison', 'Viết bài cho các ngày còn trống trong 7 ngày tới', 'Đọc lại bài nháp tuần này, viết cho cuốn hơn', 'Lấy lịch trống mới nhất, viết bài căn trống cuối tuần này'];
-let man = 'nha', vuaVao = true, phongAi = 1, baiDoc = null, nhapViec = '';
-let viec = []; try { viec = JSON.parse(localStorage.getItem('michi-viec') || '[]'); } catch (e) { }
-const luuViec = () => { try { localStorage.setItem('michi-viec', JSON.stringify(viec.slice(0, 20))); } catch (e) { } };
+let man = 'nha', vuaVao = true, phongAi = 1, baiDoc = null;
 const av = i => `<span class="av" style="background-image:url(hinh/${NGUOI[i].hinh}-dau.webp)"></span>`;
 const theoGio = (a, b) => (a.ngay + a.gio).localeCompare(b.ngay + b.gio);
 const canDien = b => /CHƯA ĐĂNG ĐƯỢC/.test(b.noiDung || '');
@@ -49,7 +46,7 @@ const MAN = {
       <div class="doi">${NGUOI.map((p, i) => `<button onclick="moPhong(${i})"><b>${p.ten}</b>${p.vai}</button>`).join('')}</div></div>
       <div class="than"><div class="so3">${o3(n.gan.length, 'bài chờ duyệt trong 7 ngày', "moMan('duyet')")}${bk ? o3(donPhan('den').length, 'khách sắp đến', "moThao('den')") : o3('–', maBK() ? 'khách, đang đọc sổ' : 'khách, cần mã booking', "moThao('den')")}${nha7.length ? o3(nha7.reduce((a, c) => a + demTrong(c, 7).length, 0), 'đêm trống trong 7 ngày', "kyBan=7;tabLinh='ban';moLinh()") : o3('–', 'đêm trống, chưa có lịch', "kyBan=7;tabLinh='ban';moLinh()")}</div>
       <div class="haicot"><div><h3>Hôm nay lên fanpage</h3>${nay.map(b => `<button class="mucdong" onclick="docBai('${h(b.id)}')"><span class="gio">${h(b.gio)}</span><span class="g"><b>${h(dongTen(b))}</b></span>${theBai(b)}</button>`).join('') || '<p class="mo">Hôm nay chưa có bài nào.</p>'}</div>
-      <div><h3>Cần để ý</h3>${nhacMai() + nhacThao() + nhacCanBan() + y.join('') || '<p class="mo">Mọi thứ ổn, không có gì cần nhắc.</p>'}</div></div></div>`;
+      <div><h3>Cần để ý</h3>${nhacViec() + nhacMai() + nhacThao() + nhacCanBan() + y.join('') || '<p class="mo">Mọi thứ ổn, không có gì cần nhắc.</p>'}</div></div></div>`;
   },
   duyet() {
     const n = nhomDuyet(), khoi = (t, ds, p) => ds.length ? `<h3>${t}</h3>${p ? `<p class="mo nho">${p}</p>` : ''}${ds.map(mucBai).join('')}` : '';
@@ -74,15 +71,7 @@ const MAN = {
       <div class="nuts"><button class="chinhto" onclick="moSoan('${id}')">Sửa bài, thêm ảnh</button><button class="chinhto" onclick="nhoSua('${id}')">Nhờ Khoa sửa</button>
       ${b.trangThai === 'nhap' ? `<button class="chinhto c" style="grid-column:1/-1" id="nutDuyet" onclick="duyetNhanh('${id}')" ${canDien(b) ? 'disabled' : ''}>Duyệt</button>` : `<button class="chinhto" onclick="duyetNhanh('${id}','nhap')">Bỏ duyệt</button><button class="chinhto c" id="nutDang" onclick="henNhanh('${id}')">Hẹn đăng</button>`}</div>`}</div>`;
   },
-  giao() {
-    return `<div class="than dau1 doc"><h2>Giao việc</h2><p class="mo">Chọn người, nói việc cần làm.</p>
-      <div class="nguoi">${NGUOI.map((p, i) => `<button aria-pressed="${phongAi === i}" onclick="phongAi=${i};veLai()">${av(i)}${p.ten}</button>`).join('')}</div>
-      ${NGUOI[phongAi].giao ? `<textarea id="viecmoi" aria-label="Việc cần làm" placeholder="Ví dụ: viết 3 bài về Cottage cho nhóm gia đình" oninput="nhapViec=this.value">${h(nhapViec)}</textarea>
-      <div class="hang" style="gap:8px;margin-top:10px">${GOI_Y.map(g => `<button class="chipto" onclick="nhapViec=this.textContent;veLai()">${g}</button>`).join('')}</div>
-      <button class="chinhto c" style="margin-top:16px" onclick="giaoViec()">Chép việc cho ${NGUOI[phongAi].ten}</button>
-      <p class="mo nho" style="margin-top:10px">Bấm xong, dán vào Claude trên laptop rồi gửi. Khoa viết xong thì bài tự hiện ở mục Chờ duyệt.</p>` : `<p class="luuy">${NGUOI[phongAi].ten} chưa nhận việc qua đây được. ${NGUOI[phongAi].mo ? 'Vào Các phòng để xem phòng này.' : `Phòng ${NGUOI[phongAi].vai} chưa mở.`}</p>`}
-      ${viec.length ? `<h3>Đã chép gần đây</h3>${viec.map((v, i) => `<div class="mucdong">${av(1)}<span class="g"><b>${h(v.t)}</b><small>${h(v.luc)}</small></span><button class="chipto" onclick="chepLai(${i})">Chép lại</button><button class="chipto" aria-label="Bỏ khỏi danh sách" onclick="viec.splice(${i},1);luuViec();veLai()">Bỏ</button></div>`).join('')}` : ''}</div>`;
-  },
+  giao: () => veGiao(),
   cac: () => `<div class="than dau1 doc"><h2>Các phòng</h2><p class="mo">Làm xong phòng nào mở phòng đó.</p><div class="dsphong" style="margin-top:12px">${NGUOI.map((p, i) => `<button class="mucdong" onclick="moPhong(${i})">${av(i)}<span class="g"><b>${p.ten}, ${p.vai}</b><small>${p.lam}</small></span><span class="badge ${p.mo ? 'da-dang' : ''}">${p.mo ? 'Đang mở' : 'Chưa mở'}</span></button>`).join('')}</div></div>`,
   chua: () => { const p = NGUOI[phongAi]; return `<button class="lui" onclick="moMan('cac')">‹ Các phòng</button><div class="than doc" style="text-align:center"><div style="height:250px;background:center/contain no-repeat url(hinh/${p.hinh}.webp)"></div><h2 style="margin-top:10px">${p.ten}, ${p.vai}</h2><p class="mo">${p.lam}</p><p class="luuy">Phòng này chưa mở. Làm xong Marketing rồi tới lượt phòng kế tiếp.</p></div>`; },
   linh: () => veLinh(),
@@ -98,7 +87,7 @@ const MAN = {
 const THUOC = { nha: 'nha', duyet: 'duyet', bai: 'duyet', giao: 'giao', cac: 'cac', chua: 'cac', linh: 'cac', minh: 'cac', thao: 'cac', mai: 'cac', phong: 'cac' };
 function veLai() {
   const cuon = document.querySelector('.tab')?.scrollLeft || 0;
-  $('#noiDung').innerHTML = MAN[man](); vuaVao = false;
+  $('#noiDung').innerHTML = MAN[man](); vuaVao = false; ganNutGiao();
   const t = document.querySelector('.tab'); if (t) t.scrollLeft = cuon;
   document.querySelectorAll('nav button').forEach(b => b.dataset.di === THUOC[man] ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   const n = nhomDuyet().gan.length; $('#soDuyet').hidden = !n; $('#soDuyet').textContent = n;
@@ -107,7 +96,7 @@ function veLai() {
 }
 // Tự cập nhật ngầm thì không vẽ lại khi đang gõ, kẻo mất chữ
 function veLaiNen() { if (document.body.classList.contains('to')) return; const e = document.activeElement; if (e && e.closest('#noiDung') && /INPUT|TEXTAREA|SELECT/.test(e.tagName)) return; veLai(); }
-function moMan(m) { man = m; vuaVao = m === 'nha'; veLai(); scrollTo(0, 0); }
+function moMan(m) { if (m === 'giao' && man !== 'giao') setTimeout(taiViec); man = m; vuaVao = m === 'nha'; veLai(); scrollTo(0, 0); }
 function moTab(t) { trang = t; man = 'phong'; veLai(); scrollTo(0, 0); document.querySelector('.tab [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 function moTrang(t) { moTab(t); }
 function moPhong(i) { phongAi = i; if (i === 0) moMai(); else if (i === 2) moLinh(); else if (i === 3) moMinh(); else if (i === 4) moThao(); else if (NGUOI[i].mo) moTab('lich'); else moMan('chua'); }
@@ -127,19 +116,11 @@ async function henNhanh(id) {
   await dang();
   if (!$('#phu').innerHTML) { dangSua = null; veLai(); }
 }
-function nhoSua(id) { const b = baiViet.find(x => x.id === id); phongAi = 1; nhapViec = `Viết lại bài có mã ${b.id} (${dongTen(b).slice(0, 60)}): `; moMan('giao'); const o = $('#viecmoi'); o.focus(); o.setSelectionRange(o.value.length, o.value.length); }
 async function chep(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) { }
   const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(a); a.select();
   let ok = false; try { ok = document.execCommand('copy'); } catch (e) { } a.remove(); return ok;
 }
-const cauViec = t => /^Trạm Fanpage:/i.test(t) ? t : `Trạm Fanpage: ${t}. Để trạng thái Nháp cho anh duyệt.`;
-async function giaoViec() {
-  const t = nhapViec.trim().replace(/[:.\s]+$/, ''); if (!t) { toast('Gõ việc cần làm trước nhé', 'loi'); return $('#viecmoi').focus(); }
-  if (!await chep(cauViec(t))) return toast('Máy không cho chép. Bôi đen chữ trong ô rồi chép tay.', 'loi');
-  viec.unshift({ t, luc: new Date().toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) }); luuViec(); nhapViec = ''; veLai(); toast('Đã chép. Dán vào Claude trên laptop rồi gửi.', 'tot');
-}
-async function chepLai(i) { toast(await chep(cauViec(viec[i].t)) ? 'Đã chép' : 'Máy không cho chép', ''); }
 
 // Màn hình nhập mã
 function manHinhMa(loi) {
@@ -164,7 +145,7 @@ let cheDoDT = laDT();
 addEventListener('resize', () => { if (laDT() !== cheDoDT) { cheDoDT = laDT(); if (!dangSua) veLaiNen(); } });
 async function kiemTraMoi(baoTin) {
   if (!maTruyCap() || document.visibilityState !== 'visible') return;
-  try { const j = await goi('phienBan'); if (j.phienBan && j.phienBan !== phienBan) { await taiLaiBai(); if (baoTin) toast('Bài viết vừa được cập nhật'); } } catch (e) { }
+  try { const j = await goi('phienBan'); if (j.phienBan && j.phienBan !== phienBan) { const cu = JSON.stringify(baiViet), v = tomViec(); await taiLaiBai(); await taiViec(); if (baoTin) { const t = tinViec(v); if (t) toast(t, 'tot'); else if (cu !== JSON.stringify(baiViet)) toast('Bài viết vừa được cập nhật'); } } } catch (e) { }
 }
 setInterval(() => kiemTraMoi(true), 20000);
 document.addEventListener('visibilitychange', () => kiemTraMoi(false));
@@ -179,6 +160,7 @@ async function batDau() {
   try { await taiLaiBai(); }
   catch (e) { if (maTruyCap()) { if (!baiViet.length) $('#noiDung').innerHTML = '<div class="dangtai"><p>Chưa tải được dữ liệu.</p><button class="nut" onclick="batDau()">Thử lại</button></div>'; toast('Chưa tải được bài mới: ' + e.message, 'loi'); } return; }
   if (!kho.capNhat || Date.now() - new Date(kho.capNhat) > 3 * 3600e3) taiKhoCan(false);
+  taiViec();
   kiemTraBaiHen();
 }
 setInterval(kiemTraBaiHen, 10 * 60e3);

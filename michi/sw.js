@@ -1,6 +1,6 @@
 // Lưu sẵn khung app để mở nhanh. Dữ liệu bài viết luôn lấy mới từ Google khi có mạng.
-var BAN = 'michi-chung-v28';
-var KHUNG = ['./', './index.html', './manifest.webmanifest', './app.css', './fanpage.js', './linh.js', './xac-nhan.js', './booking.js', './doc-booking.js', './can-moi.js', './tim-phong.js', './minh.js', './thoi-tiet.js', './diem-den.js', './hot-trend.js', './thao.js', './mai.js', './khung.js', './nha.js', './nha3d.css', './nha3d.js', './three.min.js', './hinh/mai.webp', './hinh/khoa.webp', './hinh/linh.webp', './hinh/minh.webp', './hinh/thao.webp', './hinh/mai-dau.webp', './hinh/khoa-dau.webp', './hinh/linh-dau.webp', './hinh/minh-dau.webp', './hinh/thao-dau.webp', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+var BAN = 'michi-chung-v29';
+var KHUNG = ['./', './index.html', './manifest.webmanifest', './app.css', './fanpage.js', './linh.js', './xac-nhan.js', './booking.js', './doc-booking.js', './can-moi.js', './tim-phong.js', './minh.js', './thoi-tiet.js', './diem-den.js', './hot-trend.js', './thao.js', './mai.js', './viec.js', './khung.js', './nha.js', './nha3d.css', './nha3d.js', './three.min.js', './hinh/mai.webp', './hinh/khoa.webp', './hinh/linh.webp', './hinh/minh.webp', './hinh/thao.webp', './hinh/mai-dau.webp', './hinh/khoa-dau.webp', './hinh/linh-dau.webp', './hinh/minh-dau.webp', './hinh/thao-dau.webp', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(BAN).then(function (c) { return c.addAll(KHUNG); }).then(function () { return self.skipWaiting(); }));

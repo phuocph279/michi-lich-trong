@@ -232,3 +232,14 @@ summary::after{content:"";flex:none;width:8px;height:8px;border:solid;border-wid
 .dinh.nha .doi{margin-top:0}.dinh.nha .doi button{padding-top:9px;min-height:56px}
 body.to{overflow:hidden}
 @media(min-width:761px){.o3d{height:clamp(380px,52vh,560px);margin:-64px -36px 0}.o3d .rong{top:34px;right:36px;bottom:auto}.dinh.nha{display:block}.dinh.nha .loi{position:relative;z-index:2;width:fit-content;pointer-events:none}.dinh.nha .doi{max-width:720px;margin:0 auto}}
+/* Giao việc */
+.viec{padding:14px 0;border-top:1px solid var(--vien);display:grid;gap:4px;justify-items:start}h3+.viec{border-top:0;padding-top:4px}
+.viec>*{max-width:100%}.viec p{margin:0;overflow-wrap:anywhere}.viec .vdau{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;width:100%}.viec .vdau b{font-weight:600;line-height:1.35;overflow-wrap:anywhere;white-space:pre-line;min-width:0}
+.viec .hoi{background:var(--vangNen);color:var(--vang);border-radius:14px;padding:10px 14px;margin-top:6px;width:100%;overflow-wrap:anywhere}.viec textarea{min-height:76px;margin-top:6px;width:100%}
+.viec .haih{display:grid;grid-template-columns:2fr 1fr;gap:8px;width:100%;margin-top:4px}.viec>.chipto{margin-top:6px}.viec .mucdong{border-top:0;background:var(--nen);border-radius:14px;padding:8px 14px;margin-top:6px}
+.suabai{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--nen);border-radius:14px;padding:10px 14px;margin-top:12px}.suabai small{display:block;color:var(--mo);font-size:14px}.suabai b{font-weight:600;overflow-wrap:anywhere}.suabai .chipto{flex:none}
+.goiy{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+@media(max-width:760px){.goiy{flex-wrap:nowrap;overflow-x:auto;margin:10px -18px 0;padding:0 18px 4px;scrollbar-width:none}.goiy::-webkit-scrollbar{display:none}.goiy .chipto{flex:none;max-width:260px;text-align:left}}
+.nguoi button{position:relative}.nguoi .cham{position:absolute;top:4px;right:4px;min-width:20px;height:20px;border-radius:99px;background:var(--do);color:var(--bg);font:600 12px/20px Lexend,sans-serif;text-align:center;padding:0 5px}
+.phong .giaoday{margin-left:auto;flex:none;min-height:44px;border-radius:14px;padding:6px 14px;background:var(--bg);color:var(--chu);font-weight:600;font-size:15px}
+.viec .kq{white-space:pre-line;overflow-wrap:anywhere;width:100%}.viec summary{cursor:pointer;min-height:44px;white-space:normal}.viec details[open] summary{font-size:0;min-height:0}.viec details[open] summary::before{content:"Thu gọn";font-size:15px;text-decoration:underline}
